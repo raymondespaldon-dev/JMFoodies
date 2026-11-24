@@ -75,32 +75,25 @@ function markup() {
 
     <main>
       <section class="home-hero-new" aria-labelledby="home-title">
-        <div class="home-hero-pattern" aria-hidden="true"></div>
-  <div class="home-hero-grid">
-    <div class="home-hero-copy">
-          <p class="home-eyebrow home-eyebrow-maroon">CATERING IN DAVAO CITY</p>
-          <h1 id="home-title">Filipino <span class="home-hero-highlight">flavors</span><br>made for gathering.</h1>
-          <p class="home-hero-lede">Party trays, packages, and full event catering for every birthday, reunion, and celebration.</p>
-          <div class="home-actions"><a class="home-button home-button-maroon" href="/booking.html">${navIcon('cart')}Book Now</a><a class="home-button home-button-outline" href="#packages">View Packages</a></div>
-        </div>
-        <div class="home-hero-plate" aria-label="Featured JMFoodies dishes">
-          <div class="home-plate-glow" aria-hidden="true"></div>
-          <div class="home-slide-frame" data-home-slider tabindex="0">
+        <div class="home-hero-grid">
+          <div class="home-hero-copy">
+            <p class="home-eyebrow home-eyebrow-gold">WE CATER, YOU CELEBRATE</p>
+            <h1 id="home-title">Filipino <span class="home-hero-highlight">flavors</span><br>made for gathering.</h1>
+            <p class="home-hero-lede">From family milestones to team celebrations, JMFoodies brings comforting food and thoughtful catering to the table.</p>
+            <div class="home-actions"><a class="home-button home-button-gold" href="/booking.html">Plan your event <span aria-hidden="true">→</span></a><a class="home-button home-button-outline" href="#packages">Explore packages <span aria-hidden="true">→</span></a></div>
+          </div>
+          <div class="home-hero-plate" data-home-slider role="region" aria-roledescription="carousel" aria-label="Featured JMFoodies dishes" tabindex="0">
             <div class="home-slide-track"></div>
-            <div class="home-slide-badge">Made to<br>share</div>
             <button class="home-slide-control home-slide-prev" type="button" aria-label="Previous featured dish">‹</button>
             <button class="home-slide-control home-slide-next" type="button" aria-label="Next featured dish">›</button>
-            <div class="home-slide-meta"><span class="home-slide-dots" aria-label="Featured dish slides"></span></div>
+            <div class="home-slide-dots" role="group" aria-label="Choose a featured dish"></div>
           </div>
-          <div class="home-plate-caption"><span>JMFOODIES</span><small>Great food · great memories</small></div>
         </div>
-  </div>
-  <div class="home-hero-stats">
-    <div class="home-stat"><span class="home-stat-number">500+</span><span class="home-stat-label">events served</span></div>
-    <div class="home-stat-divider"></div>
-    <div class="home-stat"><span class="home-stat-number">4.9</span><span class="home-stat-label">average rating</span></div>
-  </div>
-</section>
+        <div class="home-hero-stats home-proof">
+          <span class="home-proof-mark" aria-hidden="true">✦</span>
+          <span><strong>Masarap na handa.</strong><small>Masayang salu-salo.</small></span>
+        </div>
+      </section>
 
       <section class="home-services" id="services" aria-labelledby="services-title">
         <div class="home-section-intro"><p class="home-eyebrow">WHAT WE DO</p><h2 id="services-title">Good food is<br><em>the start of it all.</em></h2><p>Choose the kind of gathering you’re planning and let’s make the menu feel just right.</p></div>
@@ -138,34 +131,25 @@ export async function renderHomePage() {
   const dots = slider?.querySelector('.home-slide-dots');
   let activeSlide = 0;
   let timer;
-  let transitionTimer;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (slider && track && dots) {
     track.innerHTML = heroSlides.map((slide, index) => `<figure class="home-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}"><img src="${slide.image}" alt="${esc(slide.alt)}" loading="${index === 0 ? 'eager' : 'lazy'}"><figcaption>${esc(slide.title)}</figcaption></figure>`).join('');
     dots.innerHTML = heroSlides.map((slide, index) => `<button type="button" class="home-slide-dot${index === 0 ? ' is-active' : ''}" data-slide-to="${index}" aria-label="Show ${esc(slide.title)}" aria-pressed="${index === 0}"></button>`).join('');
-    const showSlide = (index, direction = 1) => {
+    const showSlide = index => {
       const nextSlide = (index + heroSlides.length) % heroSlides.length;
       const slides = [...slider.querySelectorAll('.home-slide')];
       if (nextSlide === activeSlide || !slides[nextSlide]) return;
-      clearTimeout(transitionTimer);
-      const current = slides[activeSlide];
-      const incoming = slides[nextSlide];
-      slides.forEach(slide => slide.classList.remove('is-active', 'is-leaving', 'is-entering', 'slide-forward', 'slide-backward'));
-      current.classList.add('is-active', 'is-leaving', direction > 0 ? 'slide-forward' : 'slide-backward');
-      incoming.classList.add('is-entering', direction > 0 ? 'slide-forward' : 'slide-backward');
-      transitionTimer = window.setTimeout(() => {
-        incoming.classList.add('is-active');
-        transitionTimer = window.setTimeout(() => { current.classList.remove('is-active'); slides.forEach(slide => slide.classList.remove('is-leaving', 'is-entering', 'slide-forward', 'slide-backward')); }, 720);
-      }, 180);
+      slides.forEach((slide, slideIndex) => slide.classList.toggle('is-active', slideIndex === nextSlide));
       activeSlide = nextSlide;
       slider.querySelectorAll('.home-slide-dot').forEach((dot, dotIndex) => { const active = dotIndex === activeSlide; dot.classList.toggle('is-active', active); dot.setAttribute('aria-pressed', String(active)); });
     };
     const stop = () => clearInterval(timer);
-    const start = () => { stop(); timer = window.setInterval(() => showSlide(activeSlide + 1), 5000); };
-    slider.querySelector('.home-slide-prev')?.addEventListener('click', () => { showSlide(activeSlide - 1, -1); start(); });
-    slider.querySelector('.home-slide-next')?.addEventListener('click', () => { showSlide(activeSlide + 1, 1); start(); });
-    dots.addEventListener('click', event => { const dot = event.target.closest('[data-slide-to]'); if (!dot) return; const next = Number(dot.dataset.slideTo); showSlide(next, next >= activeSlide ? 1 : -1); start(); });
+    const start = () => { stop(); if (!reducedMotion.matches) timer = window.setInterval(() => showSlide(activeSlide + 1), 5000); };
+    slider.querySelector('.home-slide-prev')?.addEventListener('click', () => { showSlide(activeSlide - 1); start(); });
+    slider.querySelector('.home-slide-next')?.addEventListener('click', () => { showSlide(activeSlide + 1); start(); });
+    dots.addEventListener('click', event => { const dot = event.target.closest('[data-slide-to]'); if (!dot) return; showSlide(Number(dot.dataset.slideTo)); start(); });
     slider.addEventListener('mouseenter', stop); slider.addEventListener('mouseleave', start); slider.addEventListener('focusin', stop); slider.addEventListener('focusout', event => { if (!slider.contains(event.relatedTarget)) start(); });
-    slider.addEventListener('keydown', event => { if (event.key === 'ArrowLeft') { event.preventDefault(); showSlide(activeSlide - 1, -1); start(); } if (event.key === 'ArrowRight') { event.preventDefault(); showSlide(activeSlide + 1, 1); start(); } });
+    slider.addEventListener('keydown', event => { if (event.key === 'ArrowLeft') { event.preventDefault(); showSlide(activeSlide - 1); start(); } if (event.key === 'ArrowRight') { event.preventDefault(); showSlide(activeSlide + 1); start(); } });
     start();
   }
 
