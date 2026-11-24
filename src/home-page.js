@@ -101,8 +101,6 @@ function packageCard(pkg) {
 
 function markup() {
   return `<div class="cf-home">
-    <div class="cf-strip"><div class="cf-wrap"><b>Now booking</b> ${COPY.strip} · <a href="#packages">See available dates</a></div></div>
-
     <header class="cf-nav" data-cf-nav>
       <div class="cf-wrap cf-nav-in">
         <a class="cf-brand" href="/index.html" aria-label="JMFoodies home">

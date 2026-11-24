@@ -25,7 +25,6 @@
 /* 1. FONTS */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap');
 
-
 /* =========================================================
    1. DESIGN TOKENS (contract Â§1)
    ========================================================= */
@@ -62,7 +61,6 @@
 
     color-scheme: light;
 }
-
 
 /* =========================================================
    2. RESET, BASE, TYPOGRAPHY (contract Â§1)
@@ -175,7 +173,6 @@ h4 {
     border-radius: 4px;
 }
 
-
 /* =========================================================
    3. UTILITIES
    ========================================================= */
@@ -247,7 +244,6 @@ h4 {
     color: var(--brown-dark);
     text-decoration: underline;
 }
-
 
 /* =========================================================
    4. BUTTONS & LINKS
@@ -340,7 +336,6 @@ h4 {
     border-bottom-color: var(--gold);
 }
 
-
 /* =========================================================
    5. PAGE FURNITURE
    ========================================================= */
@@ -411,7 +406,6 @@ h4 {
 .band .btn {
     margin-top: 8px;
 }
-
 
 /* =========================================================
    6. APP SHELL â€” white professional sidebar (contract Â§2v2)
@@ -964,7 +958,6 @@ footer {
     border-color: rgba(192, 57, 43, .3);
 }
 
-
 /* =========================================================
    7. LEGACY PUBLIC NAVIGATION (.top / nav / profile menu)
    Kept so any page still rendering the old header stays styled.
@@ -1099,7 +1092,6 @@ footer {
     color: var(--red);
 }
 
-
 /* =========================================================
    8. FORMS & INPUTS
    ========================================================= */
@@ -1221,7 +1213,6 @@ select {
     text-transform: uppercase;
     color: var(--muted);
 }
-
 
 /* =========================================================
    9. CUSTOM DROPDOWN (.cs) â€” contract Â§3.4
@@ -1446,7 +1437,6 @@ select {
     font-weight: 600;
 }
 
-
 /* =========================================================
    10. SEARCH, FILTERS, TOOLBAR â€” contract Â§4
    ========================================================= */
@@ -1542,7 +1532,6 @@ select {
     align-self: end;
     min-height: 44px;
 }
-
 
 /* =========================================================
    11. SURFACES: panels, cards, packages, stats
@@ -1654,7 +1643,6 @@ select {
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
 }
-
 
 /* =========================================================
    12. BOOKING FLOW
@@ -1902,7 +1890,6 @@ select {
     color: var(--brown);
     font-size: 11px;
 }
-
 
 /* =========================================================
    13. TABLES, STATUS, TIMELINE, BADGES
@@ -2166,7 +2153,6 @@ td select {
     white-space: nowrap;
 }
 
-
 /* =========================================================
    14. AUTH SCREENS (.auth, .auth-layout)
    ========================================================= */
@@ -2255,7 +2241,6 @@ td select {
     box-shadow: none;
     padding: clamp(28px, 4vw, 44px);
 }
-
 
 /* =========================================================
    15. HOME PAGE â€” Filipino hero, gallery, CTA (contract Â§5)
@@ -2598,7 +2583,6 @@ td select {
     color: var(--red);
 }
 
-
 /* =========================================================
    16. RESPONSIVE
    ========================================================= */
@@ -2843,7 +2827,6 @@ td select {
     }
 }
 
-
 /* =========================================================
    17. MOTION â€” every animation is declared inside
    @media (prefers-reduced-motion: no-preference) (contract Â§5.3)
@@ -2976,7 +2959,6 @@ td select {
         animation-delay: 2.4s;
     }
 }
-
 
 /* =========================================================
    LEGACY LOGIN SCREEN (.login-page)
@@ -3181,39 +3163,6 @@ body:has(.cf-home) #app {
 }
 
 /* â”€â”€ Announcement strip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-.cf-strip {
-    background: var(--cf-maroon-deep);
-    color: rgba(255, 255, 255, .86);
-    font-size: 12.5px;
-    letter-spacing: .02em;
-}
-
-.cf-strip .cf-wrap {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 36px;
-    padding: 6px 0;
-    text-align: center;
-}
-
-.cf-strip b {
-    color: var(--cf-gold-light);
-    font-weight: 700;
-}
-
-.cf-strip a {
-    border-bottom: 1px solid rgba(255, 255, 255, .4);
-    padding-bottom: 1px;
-    transition: border-color .2s, color .2s;
-}
-
-.cf-strip a:hover {
-    border-color: #fff;
-    color: #fff;
-}
 
 /* â”€â”€ Navigation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .cf-nav {
@@ -4782,10 +4731,6 @@ body:has(.cf-home) #app {
         width: calc(100% - 32px);
     }
 
-    .cf-strip .cf-wrap {
-        font-size: 11.5px;
-    }
-
     .cf-hero h1 {
         font-size: 36px;
     }
@@ -4884,10 +4829,6 @@ body:has(.cf-home) #app {
 
     .cf-hero h1 {
         font-size: 32px;
-    }
-
-    .cf-strip .cf-wrap {
-        font-size: 11px;
     }
 
     .cf-badge {
