@@ -176,7 +176,13 @@ await shell(`<section class="pagehead"><p class="eyebrow">LET'S CELEBRATE</p><h1
  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));renderMenu();}));
  document.querySelector('#bookingform [name=guest_count]').addEventListener('input',renderSummary);
  document.querySelector('#bookingform').addEventListener('submit',submitBooking);
- const id=new URLSearchParams(location.search).get('package');if(id){const el=document.querySelector(`[name=package][value="${CSS.escape(id)}"]`);if(el){el.checked=true;loadPackage(id);}}enhanceSelects(document);
+ const id=new URLSearchParams(location.search).get('package');if(id){const el=document.querySelector(`[name=package][value="${CSS.escape(id)}"]`);if(el){el.checked=true;loadPackage(id);}}
+  // Homepage quick-search prefill: editable defaults only. The create_booking
+  // server function still validates the date and recomputes every price.
+  const query=new URLSearchParams(location.search);
+  const date=query.get('date');if(/^\d{4}-\d{2}-\d{2}$/.test(date||'')){const field=document.querySelector('#bookingform [name=event_date]');if(field)field.value=date;}
+  const guests=Number(query.get('guests'));if(Number.isInteger(guests)&&guests>0){const field=document.querySelector('#bookingform [name=guest_count]');if(field)field.value=String(guests);}
+  renderSummary();enhanceSelects(document);
 }
 async function loadPackage(id){const {data,error}=await supabase.from('packages').select('*').eq('id',id).single();if(error)return notify(error.message,true);currentPackage=data;selections.clear();const {data:defaults}=await supabase.from('package_food_items').select('food_item_id').eq('package_id',id).eq('is_default',true);(defaults||[]).forEach(x=>selections.add(x.food_item_id));renderMenu();renderSummary();}
 function allowedFor(categoryId){return currentPackage?.package_categories?.find(x=>x.category_id===categoryId)?.selection_limit ?? 99;}

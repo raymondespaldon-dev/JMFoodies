@@ -86,3 +86,29 @@ npm run test:db            # 20/20 PASS
 - Do not let any worker edit files owned by another worker.
 - Do not point `SUPABASE_DB_URL` at production.
 - Do not create worker worktrees without `--base-branch feat/booking-hardening`.
+
+---
+
+## 2026-11-24 — Homepage: Café Craft design + quick-booking widget
+
+**Status:** implemented and verified. This section supersedes the older note that UI work lives only in `HANDOFF_UI_ORCHESTRATION.md`.
+
+### Files changed
+- `src/home-page.js` — Café Craft homepage: announcement strip, cream nav, maroon hero with five-dish carousel and 12px cards, category pill row, floating date/guest booking widget, services, live packages, feature band, three-step band, CTA, footer, floating Book Now.
+- `src/datepicker.js` (new) — vanilla port of UCIMS `date-picker.jsx`: ISO values, Monday-first 42-cell grid, out-of-month cells greyed, today ring, selected circle, Cancel / "No date selected" / Select footer, keyboard navigation, draft committed only on Select. Past dates disabled; no other rule invented.
+- `src/styles.css` — removed the dead legacy `.homepage` CSS blocks; added a scoped `.cf-home` layer with the ported `.uc-dp-*` styles. Café Craft tokens are on `:root` because the picker and guest popover are portalled to `<body>`.
+- `src/main.js` — booking page reads optional `?date=` / `?guests=` from the homepage widget and prefills the editable form fields. No pricing authority change.
+- `index.html` — Lora + Manrope font links for the homepage typography only.
+
+### Verification actually executed
+- `npm run build` → green, 67 modules, 16/16 HTML, 972 ms.
+- `npm run test:db` → **20/20 PASS** against staging.
+- Headless Chrome (CDP) end-to-end flow, 1440px: carousel caption changed `Adobo Feast` → `Pancit Palabok`; picker showed `November 2026`, 42 cells, `No date selected`, Select disabled; picking a day produced `Nov 24, 2026` and enabled Select; committing closed the panel; guest popover accepted 120 and rendered `120 people`; search navigated to `booking.html?date=2026-11-24&guests=120` and the booking form showed `2026-11-24` / `120`.
+- Mobile 500px: picker panel `24,518 344×375` inside a `500×905` viewport; month chevron `November 2026` → `December 2026`; ArrowRight moved focus; Escape closed.
+- Live packages render 3 Supabase cards after load.
+
+### Open decisions / deliberate content choices
+1. **"50–200 people"** is the reference's placeholder copy, kept for visual fidelity. No minimum or maximum is enforced client-side; the package's `minimum_guests` and the server RPC remain authoritative. Confirm or replace this copy before launch.
+2. **Social proof was not invented.** The reference's "500+ events", "4.9 rating", Davao location, opening hours and email address are not in any source of truth, so the shipped page uses neutral copy from the `COPY` block at the top of `src/home-page.js`. Drop verified figures there when supplied.
+3. **Category pills are quick links**, not filters: `packages` has no category column. Event catering → `/booking.html`, Food packages → `#packages`, Booking updates → `/track-booking.html`, Party trays / Desserts → `/packages.html`.
+4. No changes to the stack, price authority, `create_booking` RPC, RLS, or secrets.
