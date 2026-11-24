@@ -41,7 +41,8 @@ const navIcon = name => {
   const paths = {
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
-    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/>'
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/>',
+    cart: '<path d="M7 7h4v2H7zM5 19h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1zM2 11h1.5l2 6H2zM19 11h1.5l-2 6H19z" fill="currentColor"/>'
   };
   return `<svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || ''}</svg>`;
 };
@@ -69,7 +70,7 @@ function markup() {
         <a href="#packages">Packages</a>
         <a href="#contact">Contact</a>
       </nav>
-      <a class="home-nav-login" href="/login.html">Sign in ${navIcon('arrow')}</a>
+      <a class="home-nav-login" href="/login.html" aria-label="Book now">${navIcon('cart')}Book Now</a>
     </header>
 
     <main>
