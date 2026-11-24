@@ -1,5 +1,5 @@
 import { supabase, isConfigured } from './supabase.js';
-import { logoMark } from './brand.js';
+import { logoMark, logoFull } from './brand.js';
 
 const app = document.querySelector('#app');
 const money = value => new Intl.NumberFormat('en-PH', {
@@ -61,7 +61,7 @@ function packageCard(pkg) {
 function markup() {
   return `<div class="homepage">
     <header class="home-nav" data-home-nav>
-      <a class="home-brand" href="/index.html" aria-label="JMFoodies home"><span class="home-brand-logo">${logoMark(72)}</span></a>
+      <a class="home-brand" href="/index.html" aria-label="JMFoodies home"><span class="home-brand-logo">${logoFull(56)}</span><span class="home-brand-text"><strong>JMFoodies</strong><small>catering</small></span></a>
       <button class="home-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="home-navigation">${navIcon('menu')}</button>
       <nav id="home-navigation" class="home-navigation" aria-label="Main navigation">
         <a class="is-current" href="/index.html">Home</a>
