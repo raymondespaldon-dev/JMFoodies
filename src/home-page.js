@@ -62,7 +62,7 @@ function packageCard(pkg) {
 function markup() {
   return `<div class="homepage">
     <header class="home-nav" data-home-nav>
-      <a class="home-brand" href="/index.html" aria-label="JMFoodies home"><span class="home-brand-logo">${logoFull(56)}</span><span class="home-brand-text"><strong>JMFoodies</strong><small>catering</small></span></a>
+      <a class="home-brand" href="/index.html" aria-label="JMFoodies home"><span class="home-brand-logo">${logoMark(48)}</span><span class="home-brand-text"><strong>JMFoodies</strong><small>catering</small></span></a>
       <button class="home-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="home-navigation">${navIcon('menu')}</button>
       <nav id="home-navigation" class="home-navigation" aria-label="Main navigation">
         <a class="is-current" href="/index.html">Home</a>
@@ -70,18 +70,18 @@ function markup() {
         <a href="#packages">Packages</a>
         <a href="#contact">Contact</a>
       </nav>
-      <a class="home-nav-login" href="/login.html" aria-label="Book now">${navIcon('cart')}Book Now</a>
+      <a class="home-nav-book" href="/booking.html" aria-label="Book now">${navIcon('cart')}Book Now</a>
     </header>
 
     <main>
       <section class="home-hero-new" aria-labelledby="home-title">
         <div class="home-hero-pattern" aria-hidden="true"></div>
-        <div class="home-hero-copy">
-          <p class="home-eyebrow home-eyebrow-gold">WE CATER, YOU CELEBRATE</p>
-          <h1 id="home-title">Filipino flavors<br><em>made for gathering.</em></h1>
-          <p class="home-hero-lede">From family milestones to team celebrations, JMFoodies brings comforting food and thoughtful catering to the table.</p>
-          <div class="home-actions"><a class="home-button home-button-gold" href="/booking.html">Plan your event ${navIcon('arrow')}</a><a class="home-text-button" href="#packages">Explore packages <span aria-hidden="true">↓</span></a></div>
-          <div class="home-proof"><span class="home-proof-mark">✦</span><span><strong>Masarap na handa.</strong><small>Masayang salu-salo.</small></span></div>
+  <div class="home-hero-grid">
+    <div class="home-hero-copy">
+          <p class="home-eyebrow home-eyebrow-maroon">CATERING IN DAVAO CITY</p>
+          <h1 id="home-title">Filipino <span class="home-hero-highlight">flavors</span><br>made for gathering.</h1>
+          <p class="home-hero-lede">Party trays, packages, and full event catering for every birthday, reunion, and celebration.</p>
+          <div class="home-actions"><a class="home-button home-button-maroon" href="/booking.html">${navIcon('cart')}Book Now</a><a class="home-button home-button-outline" href="#packages">View Packages</a></div>
         </div>
         <div class="home-hero-plate" aria-label="Featured JMFoodies dishes">
           <div class="home-plate-glow" aria-hidden="true"></div>
@@ -94,7 +94,13 @@ function markup() {
           </div>
           <div class="home-plate-caption"><span>JMFOODIES</span><small>Great food · great memories</small></div>
         </div>
-      </section>
+  </div>
+  <div class="home-hero-stats">
+    <div class="home-stat"><span class="home-stat-number">500+</span><span class="home-stat-label">events served</span></div>
+    <div class="home-stat-divider"></div>
+    <div class="home-stat"><span class="home-stat-number">4.9</span><span class="home-stat-label">average rating</span></div>
+  </div>
+</section>
 
       <section class="home-services" id="services" aria-labelledby="services-title">
         <div class="home-section-intro"><p class="home-eyebrow">WHAT WE DO</p><h2 id="services-title">Good food is<br><em>the start of it all.</em></h2><p>Choose the kind of gathering you’re planning and let’s make the menu feel just right.</p></div>
