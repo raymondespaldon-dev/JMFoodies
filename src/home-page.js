@@ -15,11 +15,6 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
 // contact details. Replace any line here with a verified figure when the
 // business supplies one.
 const COPY = {
-  strip: 'holiday celebrations and year-end parties',
-  badgeTop: 'Fresh',
-  badgeBottom: 'cooked<br>for your date',
-  noteStrong: 'Carefully cooked',
-  noteTail: 'for the day of your event',
   facts: [
     ['Fresh', 'Cooked on the day'],
     ['Yours', 'Menus shaped to your event'],
@@ -83,10 +78,10 @@ const categoryPills = [
 
 function packageCard(pkg) {
   const art = pkg.image_url
-    ? `<img src="${esc(pkg.image_url)}" alt="" loading="lazy">`
-    : `<span class="cf-pkg-mono" aria-hidden="true">JM</span>`;
+    ? `<div class="cf-pkg-art"><img src="${esc(pkg.image_url)}" alt="" loading="lazy"></div>`
+    : '';
   return `<article class="cf-pkg">
-    <div class="cf-pkg-art">${art}</div>
+    ${art}
     <div class="cf-pkg-body">
       <p class="cf-pkg-kicker">${pkg.minimum_guests ? `${esc(pkg.minimum_guests)} guest minimum` : 'Menu collection'}</p>
       <h3>${esc(pkg.name)}</h3>
@@ -127,21 +122,15 @@ function markup() {
         <div class="cf-wrap">
           <div class="cf-hero-grid">
             <div class="cf-hero-copy">
-              <span class="cf-kicker">We cater, you celebrate</span>
               <h1 id="cf-title">Filipino <em>flavors</em><br>made for gathering.</h1>
               <p class="cf-hero-lede">From family milestones to team celebrations, JMFoodies brings comforting food and thoughtful catering to the table.</p>
               <div class="cf-hero-actions">
                 <a class="cf-btn cf-btn-white" href="/booking.html">Plan your event</a>
                 <a class="cf-btn cf-btn-ghost" href="#packages">Explore packages</a>
               </div>
-              <div class="cf-hero-note">
-                <span class="cf-stars" aria-hidden="true">✦</span>
-                <span><strong>${COPY.noteStrong}</strong> ${COPY.noteTail}</span>
-              </div>
             </div>
 
             <div class="cf-plate" data-cf-slider role="region" aria-roledescription="carousel" aria-label="Featured JMFoodies dishes" tabindex="0">
-              <span class="cf-badge"><span><b>${COPY.badgeTop}</b>${COPY.badgeBottom}</span></span>
               <div class="cf-plate-frame">
                 <div class="cf-slide-track"></div>
                 <div class="cf-plate-cap"><span>On the table</span><em data-cf-caption>${esc(heroSlides[0].title)}</em></div>
@@ -181,7 +170,6 @@ function markup() {
       <section class="cf-band" id="services" aria-labelledby="cf-services-title">
         <div class="cf-wrap">
           <div class="cf-head">
-            <span class="cf-kicker cf-kicker-dark">What we do</span>
             <h2 id="cf-services-title">Good food is <em>the start of it all.</em></h2>
             <p>Choose the kind of gathering you’re planning and let’s make the menu feel just right.</p>
           </div>
@@ -212,7 +200,6 @@ function markup() {
         <div class="cf-wrap">
           <div class="cf-head cf-head-row">
             <div>
-              <span class="cf-kicker cf-kicker-dark">Our menu collections</span>
               <h2 id="cf-packages-title">A package for every <em>kind of celebration.</em></h2>
             </div>
             <a class="cf-btn cf-btn-outline" href="/packages.html">See all packages ${ico('arrow')}</a>
@@ -227,7 +214,6 @@ function markup() {
             <img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=82" alt="Chicken adobo with rice and vegetables" loading="lazy">
           </div>
           <div>
-            <span class="cf-kicker">Made by hand, every time</span>
             <h2 id="cf-feature-title">Cooking that tastes like <em>someone’s home.</em></h2>
             <p class="cf-feature-lede">Every menu is cooked for the day it’s served, not days ahead.</p>
             <ul class="cf-feature-list">
@@ -242,7 +228,6 @@ function markup() {
       <section class="cf-band" aria-labelledby="cf-how-title">
         <div class="cf-wrap">
           <div class="cf-head cf-head-center">
-            <span class="cf-kicker cf-kicker-dark">How booking works</span>
             <h2 id="cf-how-title">Three steps to <em>a full table.</em></h2>
           </div>
           <ol class="cf-steps">
@@ -302,9 +287,6 @@ function markup() {
         </div>
       </div>
     </footer>
-
-    <button class="cf-frap" type="button" aria-label="Book now" data-cf-frap>${ico('cart')}</button>
-    <span class="cf-frap-label">Book Now</span>
   </div>`;
 }
 
@@ -505,10 +487,7 @@ function wireBooker() {
     const query = params.toString();
     location.href = `/booking.html${query ? `?${query}` : ''}`;
   });
-
-  document.querySelector('[data-cf-frap]')?.addEventListener('click', () => { location.href = '/booking.html'; });
 }
-
 async function loadPackages() {
   const list = document.querySelector('#cf-package-list');
   if (!list) return;

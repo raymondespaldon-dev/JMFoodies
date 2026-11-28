@@ -217,7 +217,7 @@ h4 {
 
 .narrow {
     max-width: 560px;
-    margin: 0 auto 80px;
+    margin: 0 0 80px;
 }
 
 .icon {
@@ -339,14 +339,6 @@ h4 {
 /* =========================================================
    5. PAGE FURNITURE
    ========================================================= */
-.eyebrow {
-    font: 700 11px/1.4 var(--font-body);
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: var(--brown);
-    margin: 0 0 10px;
-}
-
 .pagehead {
     padding: 44px 0 28px;
 }
@@ -355,7 +347,7 @@ h4 {
     margin: 6px 0 12px;
 }
 
-.pagehead p:not(.eyebrow) {
+.pagehead > p {
     color: var(--muted);
     max-width: 68ch;
 }
@@ -393,11 +385,7 @@ h4 {
     color: var(--white);
 }
 
-.band .eyebrow {
-    color: var(--gold);
-}
-
-.band p:not(.eyebrow) {
+.band p {
     color: rgba(255, 255, 255, .86);
     max-width: 60ch;
     margin: 0 auto 1em;
@@ -562,7 +550,6 @@ h4 {
     height: 40px;
     margin: 2px 10px;
     padding: 0 12px;
-    border-left: 3px solid transparent;
     border-radius: var(--radius-sm);
     color: var(--brown);
     font: 500 13.5px/1 var(--font-body);
@@ -605,8 +592,7 @@ h4 {
 
 .sidebar-link.active,
 .sidebar-link.is-active {
-    background: rgba(245, 197, 24, .18);
-    border-left-color: var(--red);
+    background: rgba(245, 197, 24, .22);
     color: var(--brown-dark);
     font-weight: 600;
 }
@@ -621,20 +607,33 @@ h4 {
     outline-offset: -2px;
 }
 
-/* "Book an Event" keeps a gold-tinted treatment, distinct from .active */
+/* "Book an Event" is the primary action, shaped as a button so it never reads
+   as the currently-selected page. */
 .sidebar-link.navcta-link {
-    background: rgba(245, 197, 24, .1);
-    border-left-color: var(--gold-deep);
-    color: var(--brown-dark);
+    justify-content: center;
+    margin: 12px 10px 6px;
+    border-radius: 999px;
+    background: var(--red-dark);
+    color: var(--white);
     font-weight: 600;
 }
 
 .sidebar-link.navcta-link .icon {
-    color: var(--gold-deep);
+    color: var(--white);
 }
 
 .sidebar-link.navcta-link:hover {
-    background: rgba(245, 197, 24, .2);
+    background: var(--red);
+    color: var(--white);
+}
+
+.sidebar-link.navcta-link:hover .icon {
+    color: var(--white);
+}
+
+.sidebar-link.navcta-link.active,
+.sidebar-link.navcta-link.is-active {
+    background: var(--red);
 }
 
 /* Footer: user card + sign-out, always the bottom-most control */
@@ -1603,6 +1602,10 @@ select {
     margin: 18px 0;
 }
 
+.package .price {
+    margin-top: auto;
+}
+
 .price small {
     font: 400 12px var(--font-body);
     color: var(--muted);
@@ -2200,13 +2203,7 @@ td select {
     gap: 8px;
     padding: clamp(32px, 5vw, 64px);
     color: var(--white);
-    background:
-        radial-gradient(circle at 18% 18%, rgba(245, 197, 24, .35), transparent 42%),
-        linear-gradient(145deg, var(--brown-dark), var(--red-dark));
-}
-
-.auth-art .eyebrow {
-    color: var(--gold);
+    background: var(--brown-dark);
 }
 
 .auth-art h1 {
@@ -2400,16 +2397,12 @@ td select {
     color: var(--red);
 }
 
-.hero-copy > p:not(.eyebrow) {
+.hero-copy > p {
     max-width: 48ch;
     margin-bottom: 0;
     color: var(--brown);
     font-size: 16px;
     line-height: 1.75;
-}
-
-.hero-copy .eyebrow {
-    color: var(--brown);
 }
 
 .actions {
@@ -2559,10 +2552,6 @@ td select {
 .home-cta h2 {
     color: var(--white);
     margin-bottom: 10px;
-}
-
-.home-cta .eyebrow {
-    color: var(--gold);
 }
 
 .home-cta p {
@@ -2977,7 +2966,6 @@ main.login-page { max-width:none; margin:0; padding:0; }
 .login-card { position:relative; z-index:2; width:min(92vw,620px); margin:0 0 58px; padding:34px 56px 40px; border:2px solid var(--login-gold); border-radius:32px; background:var(--login-cream); box-shadow:0 24px 70px rgba(26,0,5,.42); text-align:left; }
 .login-back { position:absolute; top:20px; left:24px; display:inline-flex; align-items:center; min-height:36px; padding:0 8px; color:var(--login-burgundy); font-size:13px; font-weight:700; }.login-back:focus-visible,.login-logo-link:focus-visible { outline:3px solid var(--login-gold); outline-offset:3px; border-radius:8px; }
 .login-logo-link { display:block; width:max-content; margin:0 auto; border-radius:50%; }.login-logo { display:grid; place-items:center; height:88px; margin:-8px auto 2px; }.login-logo svg { width:84px; height:84px; }
-.login-kicker { margin:0; color:#8e6a2a; font-size:10px; font-weight:700; letter-spacing:.2em; text-align:center; }
 .login-card h1 { margin:10px 0 7px; color:var(--login-burgundy-dark); font:600 clamp(42px,4vw,54px)/1.05 var(--font-display); letter-spacing:-.04em; text-align:center; }
 .login-subtitle { margin:0 auto 25px; color:#67554e; font-size:15px; line-height:1.45; text-align:center; }
 .login-card form { display:grid; gap:17px; }.login-card label { display:grid; gap:7px; color:#2c1810; font-size:14px; font-weight:700; }
@@ -3309,15 +3297,6 @@ body:has(.cf-home) #app {
     align-items: center;
 }
 
-.cf-kicker {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .22em;
-    text-transform: uppercase;
-    color: var(--cf-gold);
-}
-
 .cf-hero h1 {
     margin-top: 18px;
     font-family: var(--cf-serif);
@@ -3346,25 +3325,6 @@ body:has(.cf-home) #app {
     flex-wrap: wrap;
     gap: 12px;
     margin-top: 30px;
-}
-
-.cf-hero-note {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 32px;
-    font-size: 13.5px;
-    color: rgba(255, 255, 255, .7);
-}
-
-.cf-hero-note strong {
-    color: #fff;
-    font-weight: 700;
-}
-
-.cf-stars {
-    color: var(--cf-gold);
-    font-size: 14px;
 }
 
 /* Hero image + carousel */
@@ -3515,34 +3475,6 @@ body:has(.cf-home) #app {
     border-radius: 50%;
 }
 
-.cf-badge {
-    position: absolute;
-    z-index: 3;
-    top: -18px;
-    right: 18px;
-    width: 86px;
-    height: 86px;
-    display: grid;
-    place-items: center;
-    padding: 10px;
-    border-radius: 50%;
-    background: var(--cf-gold-pale);
-    color: var(--cf-maroon);
-    font-family: var(--cf-serif);
-    font-size: 12px;
-    line-height: 1.2;
-    text-align: center;
-    box-shadow: 0 10px 26px -12px rgba(0, 0, 0, .6);
-    transform: rotate(-6deg);
-}
-
-.cf-badge b {
-    display: block;
-    font-family: var(--cf-sans);
-    font-size: 17px;
-    letter-spacing: -.02em;
-}
-
 /* Hero fact row */
 .cf-facts {
     position: relative;
@@ -3582,7 +3514,7 @@ body:has(.cf-home) #app {
 .cf-booker {
     position: absolute;
     left: 50%;
-    bottom: 0;
+    bottom: 24px;
     z-index: 20;
     width: min(900px, calc(100% - 80px));
     display: grid;
@@ -3594,7 +3526,7 @@ body:has(.cf-home) #app {
     background: #fff;
     color: var(--cf-ink);
     box-shadow: 0 18px 44px -18px rgba(46, 9, 12, .55);
-    transform: translate(-50%, 50%);
+    transform: translate(-50%, 0);
 }
 
 .cf-field {
@@ -3782,10 +3714,6 @@ body:has(.cf-home) #app {
     max-width: 640px;
 }
 
-.cf-kicker-dark {
-    color: #94742f;
-}
-
 /* â”€â”€ Services â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .cf-svc-grid {
     display: grid;
@@ -3892,13 +3820,6 @@ body:has(.cf-home) #app {
     width: 100%;
     height: 100%;
     object-fit: cover;
-}
-
-.cf-pkg-mono {
-    font-family: var(--cf-serif);
-    font-size: 34px;
-    color: var(--cf-maroon);
-    opacity: .45;
 }
 
 .cf-pkg-body {
@@ -4200,60 +4121,6 @@ body:has(.cf-home) #app {
 }
 
 /* â”€â”€ Floating book button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-.cf-frap {
-    position: fixed;
-    right: 22px;
-    bottom: 22px;
-    z-index: 70;
-    width: 60px;
-    height: 60px;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 50%;
-    background: var(--cf-maroon);
-    color: var(--cf-gold-light);
-    box-shadow: 0 0 6px rgba(0, 0, 0, .24), 0 8px 12px rgba(0, 0, 0, .14);
-    transition: transform .16s, background .2s;
-}
-
-.cf-frap:hover {
-    background: var(--cf-maroon-mid);
-    transform: scale(1.06);
-}
-
-.cf-frap:active {
-    transform: scale(.95);
-}
-
-.cf-frap svg {
-    width: 24px;
-    height: 24px;
-}
-
-.cf-frap-label {
-    position: fixed;
-    right: 96px;
-    bottom: 38px;
-    z-index: 69;
-    padding: 7px 12px;
-    border-radius: 50px;
-    background: var(--cf-gold-pale);
-    color: var(--cf-maroon);
-    font-size: 12px;
-    font-weight: 700;
-    box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .5);
-    opacity: 0;
-    transform: translateX(6px);
-    transition: opacity .2s, transform .2s;
-    pointer-events: none;
-}
-
-.cf-frap:hover + .cf-frap-label,
-.cf-frap:focus-visible + .cf-frap-label {
-    opacity: 1;
-    transform: translateX(0);
-}
 
 /* â”€â”€ Guest popover â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .cf-pop {
@@ -4770,21 +4637,6 @@ body:has(.cf-home) #app {
         grid-template-columns: 1fr;
     }
 
-    .cf-foot {
-        padding-bottom: 96px;
-    }
-
-    .cf-frap {
-        right: 16px;
-        bottom: 16px;
-        width: 54px;
-        height: 54px;
-    }
-
-    .cf-frap-label {
-        display: none;
-    }
-
     .uc-dp-panel {
         padding: 12px;
         border-radius: 14px;
@@ -4831,17 +4683,7 @@ body:has(.cf-home) #app {
         font-size: 32px;
     }
 
-    .cf-badge {
-        top: -10px;
-        right: 10px;
-        width: 72px;
-        height: 72px;
-        font-size: 10.5px;
-    }
 
-    .cf-badge b {
-        font-size: 14px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
