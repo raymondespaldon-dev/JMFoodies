@@ -12,3 +12,5 @@ button-previews.html
 HANDOFF_UI_ORCHESTRATION.md
 scripts/login-ui-test.mjs
 skills-lock.json
+test-results/
+playwright-report/
