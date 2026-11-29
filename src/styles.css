@@ -4696,51 +4696,54 @@ body:has(.cf-home) #app {
 }
 
 /* =========================================================
-   STRIPE DESIGN - admin surface (tokens from DESIGN.md)
+   VERCEL DESIGN - admin surface (tokens from DESIGN.md)
    ========================================================= */
 .app-shell.is-admin {
-    --admin-canvas: #f6f9fc;
+    --admin-canvas: #ffffff;
     --admin-surface: #ffffff;
-    --admin-ink: #0d253d;
-    --admin-ink-2: #273951;
-    --admin-muted: #52627a;
-    --admin-line: #e3e8ee;
-    --admin-input-line: #a8c3de;
-    --admin-accent: #533afd;
-    --admin-accent-deep: #4434d4;
+    --admin-ink: #171717;
+    --admin-ink-2: #3d3d3d;
+    --admin-muted: #4d4d4d;
+    --admin-line: #ebebeb;
+    --admin-input-line: #a1a1a1;
+    --admin-accent: #171717;
+    --admin-accent-deep: #000000;
     --admin-on-accent: #ffffff;
-    --admin-tint: #eef2ff;
+    --admin-tint: #f5f5f5;
+    --admin-link: #0761d1;
     --admin-radius: 10px;
     --admin-radius-sm: 6px;
-    --admin-shadow: 0 2px 8px -4px rgba(13, 37, 61, .16);
+    --admin-shadow: 0 2px 8px -4px rgba(23, 23, 23, .14);
 }
 
 .app-shell.is-admin .main-with-sidebar { background: var(--admin-canvas); }
 .app-shell.is-admin .sidebar { background: var(--admin-surface); border-right-color: var(--admin-line); }
 .app-shell.is-admin .sidebar .brand { background: var(--admin-surface); color: var(--admin-ink); border-bottom-color: var(--admin-line); }
 .app-shell.is-admin .sidebar .brand strong { color: var(--admin-ink); }
-.app-shell.is-admin .sidebar .brandtext small { color: var(--admin-accent-deep); background: var(--admin-tint); }
+.app-shell.is-admin .sidebar .brandtext small { color: var(--admin-muted); background: var(--admin-tint); }
 .app-shell.is-admin .sidebar-section-title { color: var(--admin-muted); }
 .app-shell.is-admin .sidebar-link { color: var(--admin-muted); }
 .app-shell.is-admin .sidebar-link .icon { color: var(--admin-muted); }
-.app-shell.is-admin .sidebar-link:hover { background: var(--admin-canvas); color: var(--admin-ink); }
+.app-shell.is-admin .sidebar-link:hover { background: var(--admin-tint); color: var(--admin-ink); }
 .app-shell.is-admin .sidebar-link.active,
-.app-shell.is-admin .sidebar-link.is-active { background: var(--admin-tint); color: var(--admin-accent-deep); }
+.app-shell.is-admin .sidebar-link.is-active { background: var(--admin-tint); color: var(--admin-ink); font-weight: 650; }
 .app-shell.is-admin .sidebar-link.active .icon,
-.app-shell.is-admin .sidebar-link.is-active .icon { color: var(--admin-accent-deep); }
+.app-shell.is-admin .sidebar-link.is-active .icon { color: var(--admin-ink); }
 .app-shell.is-admin .sidebar-footer { border-top-color: var(--admin-line); }
 .app-shell.is-admin .sidebar-signout { color: var(--admin-muted); }
-.app-shell.is-admin .sidebar-avatar { background: var(--admin-tint); color: var(--admin-accent-deep); }
+.app-shell.is-admin .sidebar-avatar { background: var(--admin-tint); color: var(--admin-ink); }
 .app-shell.is-admin .topbar { background: var(--admin-surface); border-bottom-color: var(--admin-line); }
 .app-shell.is-admin .topbar-title { color: var(--admin-ink); }
 .app-shell.is-admin .topbar-right { color: var(--admin-muted); }
 .app-shell.is-admin .muted { color: var(--admin-muted); }
 .app-shell.is-admin .adminmain h1 {
     color: var(--admin-ink);
-    font-weight: 300;
+    font-weight: 600;
     font-size: 32px;
     letter-spacing: -.64px;
 }
+.app-shell.is-admin .link,
+.app-shell.is-admin .panel a { color: var(--admin-link); }
 .app-shell.is-admin .panel,
 .app-shell.is-admin .tablewrap {
     background: var(--admin-surface);
@@ -4749,7 +4752,7 @@ body:has(.cf-home) #app {
     box-shadow: var(--admin-shadow);
 }
 .app-shell.is-admin .panel > h2:first-child,
-.app-shell.is-admin .panel > h1:first-child { color: var(--admin-ink); font-weight: 400; }
+.app-shell.is-admin .panel > h1:first-child { color: var(--admin-ink); font-weight: 600; }
 .app-shell.is-admin .stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4772,7 +4775,7 @@ body:has(.cf-home) #app {
 .app-shell.is-admin .stat small { color: var(--admin-muted); }
 .app-shell.is-admin .stat strong {
     color: var(--admin-ink);
-    font-weight: 400;
+    font-weight: 600;
     letter-spacing: -.04em;
     font-variant-numeric: tabular-nums;
 }
@@ -4780,13 +4783,13 @@ body:has(.cf-home) #app {
     background: var(--admin-accent);
     border-color: var(--admin-accent);
     color: var(--admin-on-accent);
-    border-radius: 999px;
+    border-radius: var(--admin-radius-sm);
 }
 .app-shell.is-admin .btn:hover { background: var(--admin-accent-deep); border-color: var(--admin-accent-deep); color: var(--admin-on-accent); }
 .app-shell.is-admin .btn.outline,
 .app-shell.is-admin .btn.light { background: var(--admin-surface); border-color: var(--admin-line); color: var(--admin-ink-2); }
 .app-shell.is-admin .btn.outline:hover,
-.app-shell.is-admin .btn.light:hover { background: var(--admin-tint); border-color: var(--admin-accent); color: var(--admin-accent-deep); }
+.app-shell.is-admin .btn.light:hover { background: var(--admin-tint); border-color: var(--admin-input-line); color: var(--admin-ink); }
 .app-shell.is-admin input,
 .app-shell.is-admin select,
 .app-shell.is-admin textarea {
@@ -4797,8 +4800,8 @@ body:has(.cf-home) #app {
 .app-shell.is-admin input:focus,
 .app-shell.is-admin select:focus,
 .app-shell.is-admin textarea:focus {
-    border-color: var(--admin-accent);
-    box-shadow: 0 0 0 3px rgba(83, 58, 253, .16);
+    border-color: var(--admin-link);
+    box-shadow: 0 0 0 3px rgba(0, 112, 243, .18);
 }
 .app-shell.is-admin input::placeholder,
 .app-shell.is-admin textarea::placeholder { color: var(--admin-muted); }
@@ -4810,7 +4813,7 @@ body:has(.cf-home) #app {
     text-transform: uppercase;
 }
 .app-shell.is-admin table td { border-top-color: var(--admin-line); color: var(--admin-ink-2); font-variant-numeric: tabular-nums; }
-.app-shell.is-admin .status { background: var(--admin-tint); border-color: #c7c4ff; color: var(--admin-accent-deep); }
+.app-shell.is-admin .status { background: var(--admin-tint); border-color: var(--admin-line); color: var(--admin-ink); }
 @media (max-width: 900px) {
     .app-shell.is-admin .stats { grid-template-columns: 1fr; }
     .app-shell.is-admin .stat { border-right: 0; border-bottom: 1px solid var(--admin-line); }
