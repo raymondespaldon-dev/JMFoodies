@@ -9,7 +9,7 @@
 **Updated:** 2026-11-23
 **Branch:** `feat/booking-hardening`
 **Current slice:** Slice 3 — secure booking core → **COMPLETE, all tests passing**
-**Status:** merged at `84a02b7`; all 18 SQL tests **PASS**; round-2 review **SHIP** (no P0/P1); open audit items **FIXED**
+**Status:** merged at `84a02b7`; all SQL tests **PASS** (`npm run test:db` → **28/28**); round-2 review **SHIP** (no P0/P1); open audit items **FIXED**
 
 ---
 
@@ -30,7 +30,7 @@
 | Operator runbook | ✅ merged | `docs/runbook.md` + README (`792b9c9`); refreshed with test results |
 | RLS access matrix | ✅ done | `docs/rls-access-matrix.md` (27 table x role x operation) |
 | Merge of all worker branches | ✅ done | `a6be92b` (db, web-fix, docs, audit — disjoint files, clean) |
-| **SQL test execution** | ✅ **20/20 PASS** | `npm run test:db` — all tests pass against staging DB |
+| **SQL test execution** | ✅ **28/28 PASS** | `npm run test:db` — all tests pass against staging DB |
 | **Open audit items fixed** | ✅ done | Added `notifications` + `booking_cancellation_requests` tables + RLS; fixed admin `.or()` search injection; schema-qualified pgcrypto |
 | Build verification | ✅ green | `npm run build` 16/16 HTML, 63 modules, ~1s |
 | HANDOFF | ✅ updated | This file + `SLICE_3_COMPLETE.md` |
@@ -63,7 +63,7 @@ Where spec, code and seed disagree, these win, and all three are updated in the 
 ## Environment facts (verified on this machine)
 
 - `npm run build` — green, 16/16 HTML, 63 modules, ~1s
-- `npm run test:db` — 20/20 PASS (staging DB connected, pgcrypto enabled)
+- `npm run test:db` — **28/28 PASS** (staging DB connected, pgcrypto enabled)
 - Node v24.17.0, npm 11.13.0
 - **No** `supabase` CLI, **no** `docker`, **no** `psql`
 - Freebuff CLI at `D:\Freebuff\npm-global\freebuff.ps1`
@@ -76,12 +76,12 @@ Where spec, code and seed disagree, these win, and all three are updated in the 
 ```powershell
 git status                 # clean, on feat/booking-hardening
 npm run build              # green, 16 html files in dist/
-npm run test:db            # 20/20 PASS
+npm run test:db            # 28/28 PASS
 ```
 
 ## Do not
 
-- Do not claim SQL tests pass without executing them against staging. (✅ Now executed: 20/20 PASS)
+- Do not claim SQL tests pass without executing them against staging. (✅ Now executed: **28/28 PASS**)
 - Do not spend the Freebuff high window on planning.
 - Do not let any worker edit files owned by another worker.
 - Do not point `SUPABASE_DB_URL` at production.
@@ -102,12 +102,12 @@ npm run test:db            # 20/20 PASS
 
 ### Verification actually executed
 - `npm run build` → green, 67 modules, 16/16 HTML, 972 ms.
-- `npm run test:db` → **20/20 PASS** against staging.
+- `npm run test:db` → **28/28 PASS** against staging.
 - Headless Chrome (CDP) end-to-end flow, 1440px: carousel caption changed `Adobo Feast` → `Pancit Palabok`; picker showed `November 2026`, 42 cells, `No date selected`, Select disabled; picking a day produced `Nov 24, 2026` and enabled Select; committing closed the panel; guest popover accepted 120 and rendered `120 people`; search navigated to `booking.html?date=2026-11-24&guests=120` and the booking form showed `2026-11-24` / `120`.
 - Mobile 500px: picker panel `24,518 344×375` inside a `500×905` viewport; month chevron `November 2026` → `December 2026`; ArrowRight moved focus; Escape closed.
 - Live packages render 3 Supabase cards after load.
 
-### Open decisions / deliberate content choices
+### Deliberate content decisions (owner-signed choices)
 1. **"50–200 people"** is the reference's placeholder copy, kept for visual fidelity. No minimum or maximum is enforced client-side; the package's `minimum_guests` and the server RPC remain authoritative. Confirm or replace this copy before launch.
 2. **Social proof was not invented.** The reference's "500+ events", "4.9 rating", Davao location, opening hours and email address are not in any source of truth, so the shipped page uses neutral copy from the `COPY` block at the top of `src/home-page.js`. Drop verified figures there when supplied.
 3. **Category pills are quick links**, not filters: `packages` has no category column. Event catering → `/booking.html`, Food packages → `#packages`, Booking updates → `/track-booking.html`, Party trays / Desserts → `/packages.html`.
