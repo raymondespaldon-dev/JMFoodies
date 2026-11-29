@@ -98,8 +98,9 @@ const shell = async content => {
   const userPromise = getUser();
   renderFrame(content, { user: null, admin: false });
   const user = await userPromise;
-  const mounted = document.querySelector('.shellmain')?.innerHTML || content;
-  renderFrame(mounted, { user, admin: false });
+  // Reuse the original, un-enhanced markup: the first render already wrapped
+  // selects in .cs, and cloning that wrapper would carry dead listeners along.
+  renderFrame(content, { user, admin: false });
 
   // Live customer notification counter
   if(user?.role === 'customer'){

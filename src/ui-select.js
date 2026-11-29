@@ -2,7 +2,7 @@
 // Contract: .orca/specs/ui-contract.md §3
 
 export function enhanceSelects(root = document) {
-  const nodes = root.matches?.('select') ? [root] : [...(root.querySelectorAll?.('select:not([data-cs-ready])') || [])];
+  const nodes = root.matches?.('select') ? [root] : [...(root.querySelectorAll?.('select') || [])];
   nodes.forEach(enhance);
   return root;
 }
@@ -14,7 +14,10 @@ export function refreshSelect(nativeSelect) {
 }
 
 function enhance(native) {
-  if (!native || native.dataset.csReady === '1') return;
+  // SPA re-renders keep data-cs-ready on a fresh <select> whose wrapper/listeners
+  // were discarded, so only skip when the live .cs wrapper is still present.
+  if (!native || (native.dataset.csReady === '1' && native.parentElement?.classList.contains('cs'))) return;
+  native.dataset.csReady = '0';
   native.dataset.csReady = '1';
   const wrap = document.createElement('div'); wrap.className = 'cs';
   native.classList.add('cs-native');
