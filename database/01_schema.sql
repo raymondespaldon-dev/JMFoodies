@@ -151,6 +151,8 @@ create index booking_food_booking_idx on public.booking_food_items(booking_id);
 create table public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
+  booking_id uuid,
+  cancellation_request_id uuid,
   title text not null,
   message text not null,
   type text not null default 'info',
@@ -165,6 +167,7 @@ create table public.booking_cancellation_requests (
   reason text not null,
   status text not null default 'pending' check(status in ('pending','approved','rejected')),
   admin_note text,
+  reviewed_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -173,3 +176,7 @@ create index notifications_read_idx on public.notifications(user_id, is_read);
 create index cancellation_requests_booking_idx on public.booking_cancellation_requests(booking_id);
 create index cancellation_requests_customer_idx on public.booking_cancellation_requests(customer_id);
 create index cancellation_requests_status_idx on public.booking_cancellation_requests(status);
+
+-- FKs added after both tables exist (notifications references booking_cancellation_requests).
+alter table public.notifications add constraint notifications_booking_id_fkey foreign key (booking_id) references public.bookings(id) on delete set null;
+alter table public.notifications add constraint notifications_cancellation_request_id_fkey foreign key (cancellation_request_id) references public.booking_cancellation_requests(id) on delete set null;

@@ -53,5 +53,5 @@ create policy "customer update own notifications" on public.notifications for up
 create policy "admin manage notifications" on public.notifications for all using(public.is_admin()) with check(public.is_admin());
 
 create policy "customer read own cancellation requests" on public.booking_cancellation_requests for select using(customer_id = auth.uid() or public.is_admin());
-create policy "customer create own cancellation request" on public.booking_cancellation_requests for insert with check(customer_id = auth.uid());
+create policy "Customers request cancellation" on public.booking_cancellation_requests for insert with check(customer_id = auth.uid() and status = 'pending' and admin_note is null and reviewed_at is null and exists (select 1 from public.bookings b where b.id = booking_cancellation_requests.booking_id and b.customer_id = auth.uid() and b.status in ('pending','under_review','approved','confirmed')));
 create policy "admin manage cancellation requests" on public.booking_cancellation_requests for all using(public.is_admin()) with check(public.is_admin());
