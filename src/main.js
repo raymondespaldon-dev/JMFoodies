@@ -5,9 +5,13 @@ import { enhanceSelects } from './ui-select.js';
 import { renderHomePage } from './home-page.js';
 
 const app = document.querySelector('#app');
-const path = location.pathname;
-const isAdminPage = path.includes('/admin/');
-const page = path.split('/').pop().replace('.html','') || 'index';
+let path = location.pathname;
+let isAdminPage = path.includes('/admin/');
+let page = path.split('/').pop().replace(/\.html$/, '') || 'index';
+let renderQueue = Promise.resolve();
+let cachedUser = null;
+let cachedUserAt = 0;
+let notificationChannel = null;
 const money = n => {
   if (n === null || n === undefined) return '₱0.00';
   const v = Number(n);
@@ -67,25 +71,25 @@ const icon = name => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24
 const navLink = (href, key, label, name, extra='') => `<a href="${href}" class="sidebar-link ${extra}" data-page="${key}" title="${label}" aria-label="${label}">${icon(name)}<span class="label">${label}</span></a>`;
 
 function sidebarSections(user, admin) {
-  const customer = `<div class="sidebar-section"><div class="sidebar-section-title">Customer</div>${navLink('/index.html','index','Home','home')}${navLink('/packages.html','packages','Packages','box')}${navLink('/booking.html','booking','Book an Event','calendar','navcta-link')}${navLink('/track-booking.html','track-booking','Track Booking','search')}</div>`;
-  const account = user ? `<div class="sidebar-section"><div class="sidebar-section-title">Account</div>${navLink('/my-bookings.html','my-bookings','My Bookings','clipboard')}${navLink('/notifications.html','notifications','Notifications','bell','notification-nav-link')}<span id="notificationNavBadge" class="notification-badge" hidden>0</span>${navLink('/account.html','account','My Account','user')}</div>` : `<div class="sidebar-section"><div class="sidebar-section-title">Account</div>${navLink('/login.html','login','Sign In','signIn')}${navLink('/register.html','register','Create Account','userPlus')}</div>`;
+  const customer = `<div class="sidebar-section"><div class="sidebar-section-title">Customer</div>${navLink('/index','index','Home','home')}${navLink('/packages','packages','Packages','box')}${navLink('/booking','booking','Book an Event','calendar','navcta-link')}${navLink('/track-booking','track-booking','Track Booking','search')}</div>`;
+  const account = user ? `<div class="sidebar-section"><div class="sidebar-section-title">Account</div>${navLink('/my-bookings','my-bookings','My Bookings','clipboard')}${navLink('/notifications','notifications','Notifications','bell','notification-nav-link')}<span id="notificationNavBadge" class="notification-badge" hidden>0</span>${navLink('/account','account','My Account','user')}</div>` : `<div class="sidebar-section"><div class="sidebar-section-title">Account</div>${navLink('/login','login','Sign In','signIn')}${navLink('/register','register','Create Account','userPlus')}</div>`;
   if(!admin) return customer + account;
   // Admin panel: only admin destinations. Customer and account links live on
   // the customer pages; showing them here doubles the list and forces scrolling.
-  return `<div class="sidebar-section"><div class="sidebar-section-title">Operations</div>${navLink('/admin/dashboard.html','dashboard','Dashboard','gauge')}${navLink('/admin/bookings.html','bookings','Bookings','clipboard')}${navLink('/admin/cancellation-requests.html','cancellation-requests','Cancellations','x')}${navLink('/admin/availability.html','availability','Availability','calendar')}</div><div class="sidebar-section"><div class="sidebar-section-title">Catalog</div>${navLink('/admin/packages.html','packages','Packages','gift')}${navLink('/admin/food-management.html','food-management','Food Menu','fork')}</div><div class="sidebar-section"><div class="sidebar-section-title">Insights</div>${navLink('/admin/reports.html','reports','Reports','chart')}</div><div class="sidebar-section"><div class="sidebar-section-title">System</div>${navLink('/admin/settings.html','settings','Settings','gear')}</div>`;
+  return `<div class="sidebar-section"><div class="sidebar-section-title">Operations</div>${navLink('/admin/dashboard','dashboard','Dashboard','gauge')}${navLink('/admin/bookings','bookings','Bookings','clipboard')}${navLink('/admin/cancellation-requests','cancellation-requests','Cancellations','x')}${navLink('/admin/availability','availability','Availability','calendar')}</div><div class="sidebar-section"><div class="sidebar-section-title">Catalog</div>${navLink('/admin/packages','packages','Packages','gift')}${navLink('/admin/food-management','food-management','Food Menu','fork')}</div><div class="sidebar-section"><div class="sidebar-section-title">Insights</div>${navLink('/admin/reports','reports','Reports','chart')}</div><div class="sidebar-section"><div class="sidebar-section-title">System</div>${navLink('/admin/settings','settings','Settings','gear')}</div>`;
 }
 
 function renderFrame(content, { admin = false, user = null } = {}) {
   const currentPage = path.split('/').pop().replace('.html','') || (admin ? 'dashboard' : 'index');
   const label = user?.full_name || (admin ? 'Administrator' : 'Guest');
-  app.innerHTML = `<button class="sidebar-toggle" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button><div class="sidebar-scrim" id="sidebarScrim" hidden></div><div class="app-shell" id="appShell"><aside class="sidebar" id="sidebar"><a class="brand" href="${admin ? '/admin/dashboard.html' : '/index.html'}"><span class="brandmark" aria-hidden="true">${logoMark(40)}</span><span class="brandtext"><strong>JMFoodies</strong><small>${admin ? 'Admin' : 'Catering'}</small></span><button class="sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" type="button">${icon('collapse')}</button></a><div class="sidebar-body">${sidebarSections(user, admin)}</div><div class="sidebar-footer"><div class="sidebar-user"><span class="sidebar-avatar">${esc(label.slice(0,1).toUpperCase())}</span><span class="sidebar-user-text"><strong class="sidebar-user-name">${esc(label)}</strong><small class="sidebar-user-role">${admin ? 'Administrator' : user ? 'Customer' : 'Visitor'}</small></span></div><button class="sidebar-signout" id="${admin ? 'logout' : 'customerLogout'}" title="${user ? 'Sign out' : 'Sign in'}" aria-label="${user ? 'Sign out' : 'Sign in'}" type="button">${icon(user ? 'signOut' : 'signIn')}<span class="label">${user ? 'Sign out' : 'Sign in'}</span></button></div></aside><div class="main-with-sidebar"><header class="topbar"><div class="topbar-left">${icon('gauge')}<span class="topbar-title">${esc(currentPage.replaceAll('-',' '))}</span></div>${admin ? '' : '<div class="topbar-right">JMFoodies · Catering</div>'}</header><main class="shellmain${admin ? ' adminmain' : ''}">${content}</main>${admin ? '' : '<footer>JMFoodies Catering · Thoughtfully prepared for your celebrations</footer>'}<div id="notice" class="notice"></div></div></div>`;
+  app.innerHTML = `<button class="sidebar-toggle" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button><div class="sidebar-scrim" id="sidebarScrim" hidden></div><div class="app-shell" id="appShell"><aside class="sidebar" id="sidebar"><a class="brand" href="${admin ? '/admin/dashboard' : '/index'}"><span class="brandmark" aria-hidden="true">${logoMark(40)}</span><span class="brandtext"><strong>JMFoodies</strong><small>${admin ? 'Admin' : 'Catering'}</small></span><button class="sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" type="button">${icon('collapse')}</button></a><div class="sidebar-body">${sidebarSections(user, admin)}</div><div class="sidebar-footer"><div class="sidebar-user"><span class="sidebar-avatar">${esc(label.slice(0,1).toUpperCase())}</span><span class="sidebar-user-text"><strong class="sidebar-user-name">${esc(label)}</strong><small class="sidebar-user-role">${admin ? 'Administrator' : user ? 'Customer' : 'Visitor'}</small></span></div><button class="sidebar-signout" id="${admin ? 'logout' : 'customerLogout'}" title="${user ? 'Sign out' : 'Sign in'}" aria-label="${user ? 'Sign out' : 'Sign in'}" type="button">${icon(user ? 'signOut' : 'signIn')}<span class="label">${user ? 'Sign out' : 'Sign in'}</span></button></div></aside><div class="main-with-sidebar"><header class="topbar"><div class="topbar-left">${icon('gauge')}<span class="topbar-title">${esc(currentPage.replaceAll('-',' '))}</span></div>${admin ? '' : '<div class="topbar-right">JMFoodies · Catering</div>'}</header><main class="shellmain${admin ? ' adminmain' : ''}">${content}</main>${admin ? '' : '<footer>JMFoodies Catering · Thoughtfully prepared for your celebrations</footer>'}<div id="notice" class="notice"></div></div></div>`;
   document.querySelectorAll('.sidebar-link[data-page]').forEach(link => { if(link.dataset.page === currentPage) link.classList.add('active'); });
   document.querySelectorAll('select').forEach(select => enhanceSelects(select.parentElement || document));
   const shellEl = document.querySelector('#appShell'), sidebar = document.querySelector('#sidebar'), scrim = document.querySelector('#sidebarScrim'), mobile = document.querySelector('#sidebarToggle');
   const setMobile = open => { sidebar?.classList.toggle('open', open); mobile?.setAttribute('aria-expanded', String(open)); if(scrim) scrim.hidden = !open; };
-  mobile?.addEventListener('click', () => setMobile(!sidebar?.classList.contains('open'))); scrim?.addEventListener('click', () => setMobile(false)); document.addEventListener('keydown', e => { if(e.key === 'Escape') setMobile(false); });
+  mobile?.addEventListener('click', () => setMobile(!sidebar?.classList.contains('open'))); scrim?.addEventListener('click', () => setMobile(false));
   const collapse = document.querySelector('#sidebarCollapse'); const collapsed = localStorage.getItem('jm.sidebarCollapsed') === '1'; shellEl?.classList.toggle('is-collapsed', collapsed); collapse?.setAttribute('aria-expanded', String(!collapsed)); collapse?.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const next = !shellEl.classList.contains('is-collapsed'); shellEl.classList.toggle('is-collapsed', next); localStorage.setItem('jm.sidebarCollapsed', next ? '1' : '0'); collapse.setAttribute('aria-expanded', String(!next)); });
-  const logout = document.querySelector('#logout, #customerLogout'); logout?.addEventListener('click', async () => { if(!user) { location.href='/login.html'; return; } const { error } = await supabase.auth.signOut(); if(error) return notify(error.message, true); location.href=admin?'/login.html':'/index.html'; });
+  const logout = document.querySelector('#logout, #customerLogout'); logout?.addEventListener('click', async () => { if(!user) { location.href='/login'; return; } const { error } = await supabase.auth.signOut(); if(error) return notify(error.message, true); clearUserCache(); location.href=admin?'/login':'/'; });
 }
 
 const shell = async content => {
@@ -108,23 +112,27 @@ const shell = async content => {
       });
     }
     updateNotificationBadge();
-    supabase
+    if(notificationChannel) supabase.removeChannel(notificationChannel);
+    notificationChannel = supabase
       .channel('customer-notifications-' + user.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + user.id }, () => updateNotificationBadge())
       .subscribe();
+  } else if(notificationChannel){
+    supabase.removeChannel(notificationChannel);
+    notificationChannel = null;
   }
 };
 
 const adminShell = content => renderFrame(content, { admin: true, user: { full_name: 'Admin' , role: 'admin' } });
 
-const needDb = () => { if(!isConfigured){shell(`<section class="hero"><h1>Connect your Supabase project</h1><p>Add your project URL and publishable/anon key to <code>.env</code>, then restart Vite. Setup instructions are in README.md.</p><a class="btn" href="/packages.html">View setup-aware package page</a></section>`);return false;} return true; };
+const needDb = () => { if(!isConfigured){shell(`<section class="hero"><h1>Connect your Supabase project</h1><p>Add your project URL and publishable/anon key to <code>.env</code>, then restart Vite. Setup instructions are in README.md.</p><a class="btn" href="/packages">View setup-aware package page</a></section>`);return false;} return true; };
 
 async function getUser(){
   if(!supabase) return null;
+  if(cachedUser && Date.now() - cachedUserAt < 5 * 60 * 1000) return cachedUser;
 
   const { data, error } = await supabase.auth.getUser();
-
-  if(error || !data.user) return null;
+  if(error || !data.user){ cachedUser = null; cachedUserAt = 0; return null; }
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
@@ -136,15 +144,19 @@ async function getUser(){
     console.error('Could not retrieve user profile:', profileError.message);
   }
 
-  return {
+  cachedUser = {
     ...data.user,
     full_name: profile?.full_name || '',
     role: profile?.role || null
   };
+  cachedUserAt = Date.now();
+  return cachedUser;
 }
 
-async function requireAdmin(){ if(!needDb())return false; const user=await getUser(); if(!user){location.href='/login.html';return false;} const {data,error}=await supabase.from('profiles').select('role').eq('id',user.id).single(); if(error||data?.role!=='admin'){shell('<section class="panel"><h1>Administrator access required</h1><p>This account is not authorized to access the dashboard.</p><a href="/login.html">Sign in with an administrator account</a></section>');return false;} return true; }
-function navCard(p){return `<article class="package">${p.image_url?`<div class="package-art"><img src="${esc(p.image_url)}" alt=""></div>`:''}<div class="pad"><p class="muted tiny">${p.minimum_guests?`${esc(p.minimum_guests)} guest minimum`:'Menu collection'}</p><h3>${esc(p.name)}</h3><p class="muted">${esc(p.description||'A thoughtfully prepared menu for your event.')}</p><div class="price">${money(p.price_per_person)} <small>/ person</small></div><a class="btn outline" href="/booking.html?package=${p.id}">Customize package</a></div></article>`;}
+function clearUserCache(){ cachedUser = null; cachedUserAt = 0; if(notificationChannel){ supabase?.removeChannel(notificationChannel); notificationChannel = null; } }
+
+async function requireAdmin(){ if(!needDb())return false; const user=await getUser(); if(!user){location.href='/login';return false;} if(user.role!=='admin'){shell('<section class="panel"><h1>Administrator access required</h1><p>This account is not authorized to access the dashboard.</p><a href="/login">Sign in with an administrator account</a></section>');return false;} return true; }
+function navCard(p){return `<article class="package">${p.image_url?`<div class="package-art"><img src="${esc(p.image_url)}" alt=""></div>`:''}<div class="pad"><p class="muted tiny">${p.minimum_guests?`${esc(p.minimum_guests)} guest minimum`:'Menu collection'}</p><h3>${esc(p.name)}</h3><p class="muted">${esc(p.description||'A thoughtfully prepared menu for your event.')}</p><div class="price">${money(p.price_per_person)} <small>/ person</small></div><a class="btn outline" href="/booking?package=${p.id}">Customize package</a></div></article>`;}
 async function home(){ await renderHomePage(); }
 async function packagesPage(){await shell(`<section class="pagehead"><h1>Our catering packages</h1><p>Compare inclusions, then customize the menu around your event.</p></section><div id="packages" class="cards"><p>Loading…</p></div>`);if(!needDb())return;const {data,error}=await supabase.from('packages').select('*').eq('is_active',true).order('sort_order');document.querySelector('#packages').innerHTML=error?'<p>Unable to load packages.</p>':data?.length?data.map(navCard).join(''):'<p>No active packages are available yet.</p>';}
 const loginSlides = [
@@ -156,7 +168,7 @@ const loginSlides = [
 ];
 
 async function loginPage(){
-  app.innerHTML = `<main class="login-page"><div class="login-backdrop" aria-hidden="true">${loginSlides.map(([name, alt, image], index) => `<figure class="login-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}"><img src="${image}" alt="${alt}"><figcaption>${name}</figcaption></figure>`).join('')}</div><div class="login-overlay" aria-hidden="true"></div><section class="login-card" aria-labelledby="login-title"><a class="login-back" href="/index.html" aria-label="Back to home"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</a><a class="login-logo-link" href="/index.html" aria-label="Go to JMFoodies home"><div class="login-logo">${logoMark(84)}</div></a><h1 id="login-title">Welcome back</h1><p class="login-subtitle">Sign in to continue planning your next gathering.</p><form id="authform" novalidate><label>Email address<span class="login-input"><span class="login-input-icon">${icon('mail')}</span><input name="email" type="email" required autocomplete="email" placeholder="Enter your email"></span></label><label>Password<span class="login-input"><span class="login-input-icon">${icon('lock')}</span><input name="password" type="password" minlength="8" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="password-toggle" aria-label="Show password">Show</button></span></label><button class="login-submit" type="submit">Sign in</button></form><p class="login-register">New to JMFoodies? <a href="/register.html">Create an account</a></p><a class="login-forgot" href="#" id="forgot">Forgot password?</a><div id="notice" class="notice" role="status" aria-live="polite"></div></section><div class="login-dots" aria-label="Food photography slideshow">${loginSlides.map(([, name], index) => `<span class="login-dot${index === 0 ? ' is-active' : ''}" aria-label="${name}" data-dot="${index}"></span>`).join('')}</div></main>`;
+  app.innerHTML = `<main class="login-page"><div class="login-backdrop" aria-hidden="true">${loginSlides.map(([name, alt, image], index) => `<figure class="login-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}"><img src="${image}" alt="${alt}"><figcaption>${name}</figcaption></figure>`).join('')}</div><div class="login-overlay" aria-hidden="true"></div><section class="login-card" aria-labelledby="login-title"><a class="login-back" href="/index" aria-label="Back to home"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</a><a class="login-logo-link" href="/index" aria-label="Go to JMFoodies home"><div class="login-logo">${logoMark(84)}</div></a><h1 id="login-title">Welcome back</h1><p class="login-subtitle">Sign in to continue planning your next gathering.</p><form id="authform" novalidate><label>Email address<span class="login-input"><span class="login-input-icon">${icon('mail')}</span><input name="email" type="email" required autocomplete="email" placeholder="Enter your email"></span></label><label>Password<span class="login-input"><span class="login-input-icon">${icon('lock')}</span><input name="password" type="password" minlength="8" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="password-toggle" aria-label="Show password">Show</button></span></label><button class="login-submit" type="submit">Sign in</button></form><p class="login-register">New to JMFoodies? <a href="/register">Create an account</a></p><a class="login-forgot" href="#" id="forgot">Forgot password?</a><div id="notice" class="notice" role="status" aria-live="polite"></div></section><div class="login-dots" aria-label="Food photography slideshow">${loginSlides.map(([, name], index) => `<span class="login-dot${index === 0 ? ' is-active' : ''}" aria-label="${name}" data-dot="${index}"></span>`).join('')}</div></main>`;
   const preload = image => { const img = new Image(); img.src = image; return img; };
   loginSlides.forEach(([, , image]) => preload(image));
   let current = 0;
@@ -166,12 +178,12 @@ async function loginPage(){
   const slideshow = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : setInterval(() => showSlide(current + 1), 6000);
   dots.forEach(dot => dot.addEventListener('click', () => showSlide(Number(dot.dataset.dot))));
   document.querySelector('.password-toggle')?.addEventListener('click', e => { const input = e.currentTarget.previousElementSibling; input.type = input.type === 'password' ? 'text' : 'password'; e.currentTarget.textContent = input.type === 'password' ? 'Show' : 'Hide'; e.currentTarget.setAttribute('aria-label', input.type === 'password' ? 'Show password' : 'Hide password'); });
-  document.querySelector('#authform').addEventListener('submit', async e => { e.preventDefault(); const f = new FormData(e.currentTarget), email = f.get('email'), password = f.get('password'); if(!isConfigured) return notify('Connect your Supabase project before signing in.', true); const { error } = await supabase.auth.signInWithPassword({ email, password }); if(error) return notify(error.message, true); const user = await getUser(); if(user?.role === 'admin') location.href = '/admin/dashboard.html'; else location.href = '/index.html'; });
-  document.querySelector('#forgot').addEventListener('click', async e => { e.preventDefault(); const email = prompt('Enter your account email'); if(!email) return; if(!isConfigured) return notify('Connect your Supabase project before requesting a reset.', true); const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login.html' }); notify(error?.message || 'Password reset email requested.', !!error); });
+  document.querySelector('#authform').addEventListener('submit', async e => { e.preventDefault(); const f = new FormData(e.currentTarget), email = f.get('email'), password = f.get('password'); if(!isConfigured) return notify('Connect your Supabase project before signing in.', true); const { error } = await supabase.auth.signInWithPassword({ email, password }); if(error) return notify(error.message, true); const user = await getUser(); if(user?.role === 'admin') location.href = '/admin/dashboard'; else location.href = '/index'; });
+  document.querySelector('#forgot').addEventListener('click', async e => { e.preventDefault(); const email = prompt('Enter your account email'); if(!email) return; if(!isConfigured) return notify('Connect your Supabase project before requesting a reset.', true); const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login' }); notify(error?.message || 'Password reset email requested.', !!error); });
   return () => slideshow && clearInterval(slideshow);
 }
 
-async function authPage(register=false){if(!register)return loginPage();const copy={title:'Create your account',sub:'Save your bookings and make every celebration easier.',action:'Create account'};await shell(`<section class="auth-layout"><div class="auth-art"><div class="auth-art-brand">${logoMark(72)}<span>JMFoodies</span></div><h1>Masarap na handa,<br><em>masayang salu-salo.</em></h1><p>Thoughtful Filipino catering for the moments worth sharing.</p></div><section class="auth panel"><h1>${copy.title}</h1><p class="muted">${copy.sub}</p><form id="authform"><label>Email address<input name="email" type="email" required autocomplete="email"></label><label>Password<div class="password-field"><input name="password" type="password" minlength="8" required autocomplete="new-password"><button type="button" class="password-toggle" aria-label="Show password">Show</button></div></label><label>Full name<input name="name" required autocomplete="name"></label><button class="btn block" type="submit">${copy.action}</button></form><p class="muted auth-switch">Already registered? <a href="/login.html">Sign in</a></p><a class="textlink" href="#" id="forgot">Forgot password?</a></section></section>`);document.querySelector('.password-toggle')?.addEventListener('click',e=>{const input=e.currentTarget.previousElementSibling;input.type=input.type==='password'?'text':'password';e.currentTarget.textContent=input.type==='password'?'Show':'Hide';});if(!needDb())return;document.querySelector('#authform').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),email=f.get('email'),password=f.get('password');const result=await supabase.auth.signUp({email,password,options:{data:{full_name:f.get('name')}}});if(result.error)return notify(result.error.message,true);notify('Account created. Check your email if confirmation is enabled.');});document.querySelector('#forgot').addEventListener('click',async e=>{e.preventDefault();const email=prompt('Enter your account email');if(!email)return;const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/login.html'});notify(error?.message||'Password reset email requested.',!!error);});}
+async function authPage(register=false){if(!register)return loginPage();const copy={title:'Create your account',sub:'Save your bookings and make every celebration easier.',action:'Create account'};await shell(`<section class="auth-layout"><div class="auth-art"><div class="auth-art-brand">${logoMark(72)}<span>JMFoodies</span></div><h1>Masarap na handa,<br><em>masayang salu-salo.</em></h1><p>Thoughtful Filipino catering for the moments worth sharing.</p></div><section class="auth panel"><h1>${copy.title}</h1><p class="muted">${copy.sub}</p><form id="authform"><label>Email address<input name="email" type="email" required autocomplete="email"></label><label>Password<div class="password-field"><input name="password" type="password" minlength="8" required autocomplete="new-password"><button type="button" class="password-toggle" aria-label="Show password">Show</button></div></label><label>Full name<input name="name" required autocomplete="name"></label><button class="btn block" type="submit">${copy.action}</button></form><p class="muted auth-switch">Already registered? <a href="/login">Sign in</a></p><a class="textlink" href="#" id="forgot">Forgot password?</a></section></section>`);document.querySelector('.password-toggle')?.addEventListener('click',e=>{const input=e.currentTarget.previousElementSibling;input.type=input.type==='password'?'text':'password';e.currentTarget.textContent=input.type==='password'?'Show':'Hide';});if(!needDb())return;document.querySelector('#authform').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),email=f.get('email'),password=f.get('password');const result=await supabase.auth.signUp({email,password,options:{data:{full_name:f.get('name')}}});if(result.error)return notify(result.error.message,true);notify('Account created. Check your email if confirmation is enabled.');});document.querySelector('#forgot').addEventListener('click',async e=>{e.preventDefault();const email=prompt('Enter your account email');if(!email)return;const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/login'});notify(error?.message||'Password reset email requested.',!!error);});}
 let currentPackage=null, categories=[], foodItems=[], selections=new Set(), mode='suggested';
 async function bookingPage(){
 await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><span>01</span><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices">Loading packages…</div><div class="step"><span>02</span><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active">Suggested menu</button><button data-mode="custom">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">Choose a package to begin.</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<input name="event_date" type="date" required min="${new Date().toISOString().slice(0,10)}"></label><label>Event time<input name="event_time" type="time" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
@@ -307,7 +319,7 @@ for (const rule of rules || []) {
  const payload={package_id:currentPackage.id,full_name:f.get('full_name'),email:f.get('email'),phone:f.get('phone'),event_name:f.get('event_name'),event_type:f.get('event_type'),event_date:f.get('event_date'),event_time:f.get('event_time'),venue:f.get('venue'),guest_count:guests,menu_mode:mode,selected_food_item_ids,special_requests:f.get('special_requests')||null,special_food_request:f.get('special_food_request')||null};
  const {data,error}=await supabase.rpc('create_booking',{payload});
  if(error){notify(mapRpcErrorToMessage(error),true);return;}
- location.href='/track-booking.html?ref='+encodeURIComponent(data.booking_reference);
+ location.href='/track-booking?ref='+encodeURIComponent(data.booking_reference);
 }
 
 async function trackPage(){
@@ -765,12 +777,12 @@ async function accountPage(){
   const user = await getUser();
 
   if(!user){
-    location.href = '/login.html';
+    location.href = '/login';
     return;
   }
 
   if(user.role === 'admin'){
-    location.href = '/admin/dashboard.html';
+    location.href = '/admin/dashboard';
     return;
   }
 
@@ -799,7 +811,7 @@ async function accountPage(){
     <section class="panel">
       <div class="sectionhead">
         <h2>Recent bookings</h2>
-        <a href="/my-bookings.html">View all bookings</a>
+        <a href="/my-bookings">View all bookings</a>
       </div>
       <div id="recentBookings">Loading bookings...</div>
     </section>
@@ -937,7 +949,7 @@ document.querySelector('#profileForm')?.addEventListener('submit', async e => {
         </table>
       </div>
     `
-    : '<p class="muted">You have no bookings yet. Ready to plan your first event?</p><a class="btn" href="/packages.html">Explore packages</a>';
+    : '<p class="muted">You have no bookings yet. Ready to plan your first event?</p><a class="btn" href="/packages">Explore packages</a>';
 }
 
 
@@ -945,12 +957,12 @@ async function myBookingsPage(){
   const user = await getUser();
 
   if(!user){
-    location.href = '/login.html';
+    location.href = '/login';
     return;
   }
 
   if(user.role === 'admin'){
-    location.href = '/admin/dashboard.html';
+    location.href = '/admin/dashboard';
     return;
   }
 
@@ -968,7 +980,7 @@ async function myBookingsPage(){
     <section class="panel">
       <div class="sectionhead">
         <h2>Booking history</h2>
-        <a class="btn" href="/booking.html">Book an event</a>
+        <a class="btn" href="/booking">Book an event</a>
       </div>
       <div id="myBookingList">Loading your bookings...</div>
     </section>
@@ -991,7 +1003,7 @@ async function myBookingsPage(){
   if(!bookings?.length){
     area.innerHTML = `
       <p class="muted">You haven't made any bookings yet.</p>
-      <a class="btn" href="/packages.html">Explore packages</a>
+      <a class="btn" href="/packages">Explore packages</a>
     `;
     return;
   }
@@ -1014,7 +1026,7 @@ async function myBookingsPage(){
           ${bookings.map(b => `
             <tr>
               <td>
-                <a href="/track-booking.html?ref=${encodeURIComponent(b.booking_reference)}">
+                <a href="/track-booking?ref=${encodeURIComponent(b.booking_reference)}">
                   ${esc(b.booking_reference)}
                 </a>
               </td>
@@ -1076,12 +1088,12 @@ async function notificationsPage(){
   const user = await getUser();
 
   if(!user){
-    location.href = '/login.html';
+    location.href = '/login';
     return;
   }
 
   if(user.role === 'admin'){
-    location.href = '/admin/dashboard.html';
+    location.href = '/admin/dashboard';
     return;
   }
 
@@ -1184,7 +1196,7 @@ async function notificationsPage(){
   await loadNotifications();
 }
 
-async function adminDashboard(){if(!await requireAdmin())return;adminShell(`<h1>Dashboard overview</h1><p class="muted">A live snapshot of your catering business.</p><div id="stats" class="stats"><div class="stat">Loading…</div></div><section class="panel"><div class="sectionhead"><h2>Upcoming reservations</h2><a href="/admin/bookings.html">Manage bookings</a></div><div id="upcoming">Loading…</div></section>`);const [{count:all},{count:pending},{count:approved},{count:customers},{data:up}] = await Promise.all([supabase.from('bookings').select('*',{count:'exact',head:true}),supabase.from('bookings').select('*',{count:'exact',head:true}).eq('status','pending'),supabase.from('bookings').select('*',{count:'exact',head:true}).in('status',['approved','confirmed']),supabase.from('profiles').select('*',{count:'exact',head:true}).eq('role','customer'),supabase.from('bookings').select('booking_reference,event_name,event_date,guest_count,status').gte('event_date',new Date().toISOString().slice(0,10)).order('event_date').limit(8)]);document.querySelector('#stats').innerHTML=[['Total bookings',all],['Pending review',pending],['Approved / confirmed',approved],['Customers',customers]].map(([a,b])=>`<div class="stat"><small>${a}</small><strong>${b??'—'}</strong></div>`).join('');document.querySelector('#upcoming').innerHTML=up?.length?table(up,['booking_reference','event_name','event_date','guest_count','status']):'<p class="muted">No upcoming events.</p>';}
+async function adminDashboard(){if(!await requireAdmin())return;adminShell(`<h1>Dashboard overview</h1><p class="muted">A live snapshot of your catering business.</p><div id="stats" class="stats"><div class="stat">Loading…</div></div><section class="panel"><div class="sectionhead"><h2>Upcoming reservations</h2><a href="/admin/bookings">Manage bookings</a></div><div id="upcoming">Loading…</div></section>`);const [{count:all},{count:pending},{count:approved},{count:customers},{data:up}] = await Promise.all([supabase.from('bookings').select('*',{count:'exact',head:true}),supabase.from('bookings').select('*',{count:'exact',head:true}).eq('status','pending'),supabase.from('bookings').select('*',{count:'exact',head:true}).in('status',['approved','confirmed']),supabase.from('profiles').select('*',{count:'exact',head:true}).eq('role','customer'),supabase.from('bookings').select('booking_reference,event_name,event_date,guest_count,status').gte('event_date',new Date().toISOString().slice(0,10)).order('event_date').limit(8)]);document.querySelector('#stats').innerHTML=[['Total bookings',all],['Pending review',pending],['Approved / confirmed',approved],['Customers',customers]].map(([a,b])=>`<div class="stat"><small>${a}</small><strong>${b??'—'}</strong></div>`).join('');document.querySelector('#upcoming').innerHTML=up?.length?table(up,['booking_reference','event_name','event_date','guest_count','status']):'<p class="muted">No upcoming events.</p>';}
 
 
 async function adminCancellationRequests() {
@@ -1993,22 +2005,26 @@ async function adminFood() {
 async function adminReports(){if(!await requireAdmin())return;adminShell(`<h1>Reports</h1><section class="panel"><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label><button id="run" class="btn">Generate report</button><button id="csv" class="btn outline">Export CSV</button><div id="report"></div></section>`);let rows=[];async function load(){let q=supabase.from('bookings').select('booking_reference,event_name,event_date,guest_count,status,estimated_total').order('event_date');if(document.querySelector('#from').value)q=q.gte('event_date',document.querySelector('#from').value);if(document.querySelector('#to').value)q=q.lte('event_date',document.querySelector('#to').value);const {data,error}=await q;rows=data||[];document.querySelector('#report').innerHTML=error?esc(error.message):`<h2>${rows.length} bookings · ${money(rows.reduce((s,r)=>s+Number(r.estimated_total||0),0))} estimated value</h2>${table(rows,['booking_reference','event_name','event_date','guest_count','status','estimated_total'])}`;}document.querySelector('#run').onclick=load;document.querySelector('#csv').onclick=()=>{const cols=['booking_reference','event_name','event_date','guest_count','status','estimated_total'];const csv=[cols.join(','),...rows.map(r=>cols.map(c=>JSON.stringify(r[c]??'')).join(','))].join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='jmfoodies-bookings.csv';a.click();URL.revokeObjectURL(a.href);};load();}
 async function adminSettings(){if(!await requireAdmin())return;adminShell(`<h1>Business settings</h1><section class="panel"><p class="muted">Stored in <code>business_settings</code>. Adjust these to match real capacity; the booking system reads them when validating new requests.</p><form id="settingsform" class="formgrid"><label>Maximum bookings per day<input type="number" name="max_bookings_per_day" min="1" step="1" required></label><label>Minimum notice (days)<input type="number" name="minimum_notice_days" min="1" step="1" required></label><label>Cancellation window (hours)<input type="number" name="cancellation_window_hours" min="0" step="1" required></label><label>Contact phone<input type="tel" name="contact_phone"></label><label>Contact email<input type="email" name="contact_email"></label><label>Contact address<textarea name="contact_address" rows="2"></textarea></label><button class="btn" type="submit">Save settings</button></form><p id="settingsmsg" class="muted"></p></section>`);const keys=['max_bookings_per_day','minimum_notice_days','cancellation_window_hours','contact_phone','contact_email','contact_address'];const defaults={max_bookings_per_day:2,minimum_notice_days:3,cancellation_window_hours:24,contact_phone:'',contact_email:'',contact_address:''};const {data}=await supabase.from('business_settings').select('value').eq('key','app_settings').maybeSingle();const cur=Object.assign({},defaults,data?.value||{});keys.forEach(k=>{const el=document.querySelector(`[name="${k}"]`);if(el)el.value=cur[k]??defaults[k];});document.querySelector('#settingsform').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const value={};keys.forEach(k=>{const v=f.get(k);value[k]=/^\d+$/.test(v)?Number(v):v;});const {error}=await supabase.from('business_settings').upsert({key:'app_settings',value,updated_at:new Date().toISOString()},{onConflict:'key'});const msg=document.querySelector('#settingsmsg');msg.textContent=error?error.message:'Settings saved.';msg.style.color=error?'var(--danger,#c00)':'';});}async function adminAvailability(){if(!await requireAdmin())return;adminShell(`<h1>Availability & blocked dates</h1><section class="panel"><p class="muted">Block a date (or a time range) so the booking system stops accepting events on it. Used when the team is at capacity or unavailable.</p><form id="availform" class="formgrid"><label>Date<input type="date" name="event_date" required></label><label>Start (optional)<input type="time" name="start_time"></label><label>End (optional)<input type="time" name="end_time"></label><label>Note<input type="text" name="note" placeholder="e.g. Fully booked, holiday"></label><label class="checkline"><input type="checkbox" name="is_blocked" checked> Blocked</label><button class="btn" type="submit">Add block</button></form></section><section class="panel"><h2>Blocked dates</h2><div id="availrows">Loading…</div></section>`);async function load(){const {data,error}=await supabase.from('availability').select('*').order('event_date').order('start_time');document.querySelector('#availrows').innerHTML=error?esc(error.message):(!data?.length?'<p class="muted">No blocked dates yet.</p>':`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Start</th><th>End</th><th>Blocked</th><th>Note</th><th></th></tr></thead><tbody>${data.map(r=>`<tr><td>${esc(r.event_date)}</td><td>${esc(r.start_time||'—')}</td><td>${esc(r.end_time||'—')}</td><td>${r.is_blocked?'Yes':'No'}</td><td>${esc(r.note||'')}</td><td><button class="btn outline" data-del="${r.id}">Remove</button></td></tr>`).join('')}</tbody></table></div>`);document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{const {error}=await supabase.from('availability').delete().eq('id',b.dataset.del);notify(error?.message||'Block removed.',!!error);if(!error)load();}));}document.querySelector('#availform').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const row={event_date:f.get('event_date'),start_time:f.get('start_time')||null,end_time:f.get('end_time')||null,note:f.get('note')||null,is_blocked:f.get('is_blocked')==='on'};const {error}=await supabase.from('availability').insert(row);notify(error?.message||'Block added.',!!error);if(!error){e.target.reset();e.target.querySelector('[name=is_blocked]').checked=true;load();}});load();}
 
-(async()=>{
+async function doRender(){
+  path = location.pathname;
+  isAdminPage = path.includes('/admin/');
+  page = path.split('/').pop().replace(/\.html$/, '') || 'index';
+
   if(isAdminPage){
-    ({
-  dashboard: adminDashboard,
-  bookings: adminBookings,
-  packages: adminPackages,
-  'food-management': adminFood,
-  reports: adminReports,
-  settings: adminSettings,
-  availability: adminAvailability,
-  'cancellation-requests': adminCancellationRequests
-}[page] || adminDashboard)();
+    await ({
+      dashboard: adminDashboard,
+      bookings: adminBookings,
+      packages: adminPackages,
+      'food-management': adminFood,
+      reports: adminReports,
+      settings: adminSettings,
+      availability: adminAvailability,
+      'cancellation-requests': adminCancellationRequests
+    }[page] || adminDashboard)();
     return;
   }
 
-  ({
+  await ({
     index:home,
     '':home,
     packages:packagesPage,
@@ -2016,8 +2032,48 @@ async function adminSettings(){if(!await requireAdmin())return;adminShell(`<h1>B
     'track-booking':trackPage,
     account:accountPage,
     'my-bookings':myBookingsPage,
-    notifications: notificationsPage,
+    notifications:notificationsPage,
     login:()=>authPage(false),
     register:()=>authPage(true)
   }[page]||home)();
-})();
+}
+
+function renderRoute(){
+  const run = () => {
+    renderQueue = renderQueue.then(doRender).catch(err => console.error('Route render failed:', err));
+    return renderQueue;
+  };
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(document.startViewTransition && !reduceMotion) document.startViewTransition(run);
+  else run();
+}
+
+function navigate(url){
+  if(url === location.pathname + location.search + location.hash) return;
+  history.pushState({}, '', url);
+  window.scrollTo(0, 0);
+  renderRoute();
+}
+
+document.addEventListener('click', e => {
+  if(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+  if(!link || link.target === '_blank' || link.hasAttribute('download') || link.dataset.noSpa === 'true') return;
+  const url = new URL(link.getAttribute('href'), location.href);
+  if(url.origin !== location.origin) return;
+  if(url.hash && url.pathname === location.pathname && url.search === location.search) return;
+  e.preventDefault();
+  navigate(url.pathname + url.search + url.hash);
+});
+
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  document.querySelector('#sidebar')?.classList.remove('open');
+  document.querySelector('#sidebarToggle')?.setAttribute('aria-expanded', 'false');
+  const scrim = document.querySelector('#sidebarScrim');
+  if(scrim) scrim.hidden = true;
+});
+
+window.addEventListener('popstate', () => { window.scrollTo(0, 0); renderRoute(); });
+
+renderRoute();

@@ -69,11 +69,11 @@ const ICONS = {
 const ico = (name, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
 
 const categoryPills = [
-  ['Event catering', 'cloche', '/booking.html'],
+  ['Event catering', 'cloche', '/booking'],
   ['Food packages', 'tray', '#packages'],
-  ['Booking updates', 'calendar', '/track-booking.html'],
-  ['Party trays', 'platter', '/packages.html'],
-  ['Desserts', 'cake', '/packages.html']
+  ['Booking updates', 'calendar', '/track-booking'],
+  ['Party trays', 'platter', '/packages'],
+  ['Desserts', 'cake', '/packages']
 ];
 
 function packageCard(pkg) {
@@ -88,7 +88,7 @@ function packageCard(pkg) {
       <p>${esc(pkg.description || 'A thoughtfully prepared menu for your celebration.')}</p>
       <div class="cf-pkg-foot">
         <span class="cf-pkg-price">${money(pkg.price_per_person)} <small>/ person</small></span>
-        <a class="cf-pill-link" href="/booking.html?package=${encodeURIComponent(pkg.id)}">Customize</a>
+        <a class="cf-pill-link" href="/booking?package=${encodeURIComponent(pkg.id)}">Customize</a>
       </div>
     </div>
   </article>`;
@@ -98,19 +98,19 @@ function markup() {
   return `<div class="cf-home">
     <header class="cf-nav" data-cf-nav>
       <div class="cf-wrap cf-nav-in">
-        <a class="cf-brand" href="/index.html" aria-label="JMFoodies home">
+        <a class="cf-brand" href="/index" aria-label="JMFoodies home">
           <span class="cf-brand-mark">${logoMark(46)}</span>
           <span><b>JMFoodies</b><small>catering</small></span>
         </a>
         <nav class="cf-nav-links" id="cf-navigation" aria-label="Main navigation">
-          <a href="/index.html" aria-current="page">Home</a>
+          <a href="/index" aria-current="page">Home</a>
           <a href="#services">Services</a>
           <a href="#packages">Packages</a>
           <a href="#contact">Contact</a>
         </nav>
         <div class="cf-nav-right">
-          <a class="cf-btn cf-btn-outline" href="/login.html">Sign in</a>
-          <a class="cf-btn cf-btn-maroon" href="/booking.html">Book Now</a>
+          <a class="cf-btn cf-btn-outline" href="/login">Sign in</a>
+          <a class="cf-btn cf-btn-maroon" href="/booking">Book Now</a>
           <button class="cf-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="cf-navigation">${ico('menu')}</button>
         </div>
       </div>
@@ -125,7 +125,7 @@ function markup() {
               <h1 id="cf-title">Filipino <em>flavors</em><br>made for gathering.</h1>
               <p class="cf-hero-lede">From family milestones to team celebrations, JMFoodies brings comforting food and thoughtful catering to the table.</p>
               <div class="cf-hero-actions">
-                <a class="cf-btn cf-btn-white" href="/booking.html">Plan your event</a>
+                <a class="cf-btn cf-btn-white" href="/booking">Plan your event</a>
                 <a class="cf-btn cf-btn-ghost" href="#packages">Explore packages</a>
               </div>
             </div>
@@ -174,7 +174,7 @@ function markup() {
             <p>Choose the kind of gathering you’re planning and let’s make the menu feel just right.</p>
           </div>
           <div class="cf-svc-grid">
-            <a class="cf-svc" href="/booking.html">
+            <a class="cf-svc" href="/booking">
               <span class="cf-svc-ico">${ico('cloche')}</span>
               <h3>Event catering</h3>
               <p>Build a menu around your celebration, your guests, and your occasion.</p>
@@ -186,7 +186,7 @@ function markup() {
               <p>Start with a prepared package, then customize it with dishes you love.</p>
               <span class="cf-svc-link">View packages ${ico('arrow')}</span>
             </a>
-            <a class="cf-svc" href="/track-booking.html">
+            <a class="cf-svc" href="/track-booking">
               <span class="cf-svc-ico">${ico('calendar')}</span>
               <h3>Booking updates</h3>
               <p>Keep track of your request from submission through confirmation.</p>
@@ -202,7 +202,7 @@ function markup() {
             <div>
               <h2 id="cf-packages-title">A package for every <em>kind of celebration.</em></h2>
             </div>
-            <a class="cf-btn cf-btn-outline" href="/packages.html">See all packages ${ico('arrow')}</a>
+            <a class="cf-btn cf-btn-outline" href="/packages">See all packages ${ico('arrow')}</a>
           </div>
           <div id="cf-package-list" class="cf-pkg-grid"><p class="cf-loading">Loading available packages…</p></div>
         </div>
@@ -244,8 +244,8 @@ function markup() {
             <h2 id="cf-cta-title">Let’s put something <em>delicious together.</em></h2>
             <p>Start with a package or send us the details of your next gathering.</p>
             <div class="cf-cta-actions">
-              <a class="cf-btn cf-btn-maroon" href="/booking.html">Book an event</a>
-              <a class="cf-btn cf-btn-outline" href="/register.html">Create an account</a>
+              <a class="cf-btn cf-btn-maroon" href="/booking">Book an event</a>
+              <a class="cf-btn cf-btn-outline" href="/register">Create an account</a>
             </div>
           </div>
         </div>
@@ -256,7 +256,7 @@ function markup() {
       <div class="cf-wrap">
         <div class="cf-foot-grid">
           <div>
-            <a class="cf-brand cf-brand-foot" href="/index.html" aria-label="JMFoodies home">
+            <a class="cf-brand cf-brand-foot" href="/index" aria-label="JMFoodies home">
               <span class="cf-brand-mark">${logoMark(46)}</span>
               <span><b>JMFoodies</b><small>catering</small></span>
             </a>
@@ -266,19 +266,19 @@ function markup() {
             <h4>Explore</h4>
             <a href="#services">Services</a>
             <a href="#packages">Packages</a>
-            <a href="/track-booking.html">Booking updates</a>
+            <a href="/track-booking">Booking updates</a>
           </div>
           <div>
             <h4>Booking</h4>
-            <a href="/booking.html">Book an event</a>
-            <a href="/packages.html">All packages</a>
-            <a href="/register.html">Create an account</a>
+            <a href="/booking">Book an event</a>
+            <a href="/packages">All packages</a>
+            <a href="/register">Create an account</a>
           </div>
           <div>
             <h4>Account</h4>
-            <a href="/login.html">Sign in</a>
-            <a href="/my-bookings.html">My bookings</a>
-            <a href="/notifications.html">Notifications</a>
+            <a href="/login">Sign in</a>
+            <a href="/my-bookings">My bookings</a>
+            <a href="/notifications">Notifications</a>
           </div>
         </div>
         <div class="cf-foot-bottom">
@@ -485,7 +485,7 @@ function wireBooker() {
     if (state.date) params.set('date', state.date);
     if (state.guests) params.set('guests', state.guests);
     const query = params.toString();
-    location.href = `/booking.html${query ? `?${query}` : ''}`;
+    location.href = `/booking${query ? `?${query}` : ''}`;
   });
 }
 async function loadPackages() {
