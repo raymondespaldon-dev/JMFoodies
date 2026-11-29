@@ -97,7 +97,6 @@ function packageCard(pkg) {
 
 function markup() {
   return `<div class="cf-home">
-    <div class="cf-ticker">Now booking · holiday celebrations and year-end parties · See available dates</div>
     <header class="cf-nav" data-cf-nav>
       <div class="cf-wrap cf-nav-in">
         <a class="cf-brand" href="/index" aria-label="JMFoodies home">

@@ -80,8 +80,9 @@ export function mountDatePicker(trigger, options = {}) {
 
   let committed = parseISO(options.value) ? options.value : '';
   let draft = committed;
-  let view = startOfMonth(parseISO(draft) || parseISO(min) || new Date());
-  let focused = draft || min;
+  const startView = parseISO(options.view) || new Date();
+  let view = startOfMonth(parseISO(draft) || startView);
+  let focused = draft || options.view || min;
   let panel = null;
 
   const minDate = parseISO(min) ? startOfDay(parseISO(min)) : null;
@@ -308,9 +309,8 @@ export function mountDatePicker(trigger, options = {}) {
     if (panel) return;
     committed = parseISO(committed) ? committed : '';
     draft = committed;
-    focused = draft || (minDate ? toISO(minDate) : todayISO());
-    const anchor = parseISO(focused) || new Date();
-    view = startOfMonth(anchor);
+    focused = draft || (options.view || (minDate ? toISO(minDate) : todayISO()));
+    view = startOfMonth(parseISO(focused) || startView);
 
     panel = buildPanel();
     document.body.appendChild(panel);

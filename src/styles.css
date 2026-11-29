@@ -415,7 +415,7 @@ h4 {
     color: var(--ink);
     border-right: 1px solid var(--line);
     z-index: 40;
-    transition: transform .22s ease, width .22s ease;
+    transition: transform .22s ease;
 }
 
 /* Brand row: 68px, logo mark + wordmark + collapse control */
@@ -733,60 +733,40 @@ h4 {
 }
 
 /* Desktop collapse rail (contract Â§2v2.1) â€” desktop only */
+/* Toggle sits in the topbar; collapse rail is desktop-only */
+/* Toggle sits in the topbar, beside the page title */
+.topbar-left .sidebar-collapse {
+    margin-left: 2px;
+}
+
 @media (min-width: 901px) {
-    .app-shell.is-collapsed .sidebar {
-        width: 76px;
-    }
+    .app-shell.is-collapsed .sidebar { width: 76px; }
+    .app-shell.is-collapsed .main-with-sidebar { margin-left: 76px; }
 
-    .app-shell.is-collapsed .main-with-sidebar {
-        margin-left: 76px;
-    }
+    /* Logo centered in the rail */
+    .app-shell.is-collapsed .brand { justify-content: center; padding: 0; }
+    .app-shell.is-collapsed .brandmark { flex-basis: 40px; width: 40px; height: 40px; }
 
-    .app-shell.is-collapsed .brand {
-        flex-direction: column;
-        justify-content: center;
-        gap: 2px;
-        height: 68px;
-        padding: 4px 0;
-    }
-
-    .app-shell.is-collapsed .brandmark {
-        flex-basis: 34px;
-        width: 34px;
-        height: 34px;
-    }
-
+    /* Text removed from layout so each icon is the single flex child and lands
+       exactly at its box center — same center as the active pill. */
     .app-shell.is-collapsed .brandtext,
     .app-shell.is-collapsed .sidebar-section-title,
     .app-shell.is-collapsed .sidebar-user-text,
     .app-shell.is-collapsed .sidebar-link .label,
-    .app-shell.is-collapsed .sidebar-signout .label {
-        display: none;
-    }
+    .app-shell.is-collapsed .sidebar-signout .label { display: none; }
 
-    .app-shell.is-collapsed .sidebar-collapse {
-        width: 32px;
-        height: 32px;
-        margin: 2px 0 0;
-    }
+    .app-shell.is-collapsed .sidebar-section + .sidebar-section { margin-top: 10px; padding-top: 8px; }
 
+    /* Every icon centered in its box */
     .app-shell.is-collapsed .sidebar-link,
-    .app-shell.is-collapsed .sidebar-signout {
-        justify-content: center;
-        gap: 0;
-        margin-inline: 10px;
-        padding: 0;
-    }
+    .app-shell.is-collapsed .sidebar-signout { justify-content: center; gap: 0; padding: 0; }
+    .app-shell.is-collapsed .sidebar-user { justify-content: center; padding: 8px 0; }
 
-    .app-shell.is-collapsed .sidebar-user {
-        justify-content: center;
-        padding: 8px 0;
-    }
-
-    .app-shell.is-collapsed .sidebar-section + .sidebar-section {
-        margin-top: 10px;
-        padding-top: 10px;
-    }
+    /* Solid active row; pill and icon share the same center axis */
+    .app-shell.is-collapsed .sidebar-link.active,
+    .app-shell.is-collapsed .sidebar-link.is-active { background: var(--brown-dark); color: var(--white); }
+    .app-shell.is-collapsed .sidebar-link.active .icon,
+    .app-shell.is-collapsed .sidebar-link.is-active .icon { color: var(--gold); }
 }
 
 /* Mobile off-canvas toggle + scrim */
@@ -4424,6 +4404,12 @@ body:has(.cf-home) #app {
 .app-shell.is-admin .sidebar-link.is-active { background: var(--admin-tint); color: var(--admin-ink); font-weight: 650; }
 .app-shell.is-admin .sidebar-link.active .icon,
 .app-shell.is-admin .sidebar-link.is-active .icon { color: var(--admin-ink); }
+
+/* Rail mode: solid active row, no faint wash */
+.app-shell.is-admin.is-collapsed .sidebar-link.active,
+.app-shell.is-admin.is-collapsed .sidebar-link.is-active { background: var(--admin-ink); color: var(--admin-surface); }
+.app-shell.is-admin.is-collapsed .sidebar-link.active .icon,
+.app-shell.is-admin.is-collapsed .sidebar-link.is-active .icon { color: var(--admin-surface); }
 .app-shell.is-admin .sidebar-footer { border-top-color: var(--admin-line); }
 .app-shell.is-admin .sidebar-signout { color: var(--admin-muted); }
 .app-shell.is-admin .sidebar-avatar { background: var(--admin-tint); color: var(--admin-ink); }
@@ -4631,10 +4617,6 @@ body:has(.reg-page) #app {
    BANQUET POSTER HOMEPAGE — overrides .cf-home for the chosen design
    Scoped to .cf-home so no other page moves.
    ========================================================= */
-.cf-home .cf-ticker{
-  background:var(--red,#6e1e26);color:#f0dfb6;text-align:center;
-  font-size:11px;letter-spacing:.04em;padding:7px 20px;
-}
 .cf-home .cf-hero{position:relative;overflow:hidden;padding:0 0 46px}
 .cf-home .cf-hero-bg{
   position:absolute;inset:0;
@@ -4745,3 +4727,59 @@ body:has(.reg-page) #app {
     font-size: 12px;
 }
 
+
+/* =========================================================
+   REPORTS — UCIMS-style date picker triggers (JMFoodies theme)
+   The panel (.uc-dp-panel) is already themed maroon above.
+   ========================================================= */
+.report-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 8px;
+}
+.report-filters .field-label {
+    display: block;
+    margin-bottom: 8px;
+}
+.uc-dp-trigger {
+    width: 100%;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--white);
+    color: var(--ink);
+    font: 14px var(--font-body);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+.uc-dp-trigger:hover {
+    border-color: var(--red);
+}
+.uc-dp-trigger:focus-visible {
+    outline: none;
+    border-color: var(--red);
+    box-shadow: var(--focus-ring, 0 0 0 3px rgba(192,57,43,.18));
+}
+.uc-dp-trigger .uc-dp-value {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+.uc-dp-trigger .uc-dp-value.is-empty {
+    color: var(--muted);
+}
+.uc-dp-trigger svg {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    color: var(--red);
+}
+@media (max-width: 560px) {
+    .report-filters { grid-template-columns: 1fr; }
+}
