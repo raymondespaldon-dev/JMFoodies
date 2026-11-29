@@ -133,7 +133,9 @@ BEGIN
   -- Cancel booking if approved
   IF p_decision = 'approved' THEN
     UPDATE public.bookings
-    SET status = 'cancelled'
+    SET status = 'cancelled',
+        admin_notes = coalesce(nullif(btrim(p_admin_note), ''),
+                               'Cancellation approved: ' || v_request.reason)
     WHERE id = v_request.booking_id;
   END IF;
 

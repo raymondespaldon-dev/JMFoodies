@@ -158,7 +158,6 @@ test.describe('conformance — customer booking surface', () => {
 // ---------------------------------------------------------------------------
 test.describe('known gaps — expected to fail until fixed', () => {
   test('select trigger is named after its field, not after its value', async ({ page }) => {
-    test.fail();
     // 4.1.2 Name, Role, Value.
     // src/ui-select.js:21 creates <button class="cs-trigger"> with no
     // aria-label / aria-labelledby. The implicit <label> (src/main.js:233)
@@ -170,7 +169,6 @@ test.describe('known gaps — expected to fail until fixed', () => {
   });
 
   test('tabbing past "Event name" lands on a perceivable control', async ({ page }) => {
-    test.fail();
     // 2.4.7 Focus Visible / 2.4.3 Focus Order.
     // src/styles.css:1353 keeps .cs-native at 1x1px with opacity 0 but leaves
     // it tabbable, so the first stop for this field is invisible.
@@ -208,7 +206,6 @@ test.describe('known gaps — expected to fail until fixed', () => {
   });
 
   test('booking page announces validation and status messages', async ({ page }) => {
-    test.fail();
     // 4.1.3 Status Messages (AA).
     // src/main.js:86 renders <div id="notice"> with no role/aria-live, while
     // the login page (src/main.js:207) does have role="status"; notify()
@@ -218,7 +215,6 @@ test.describe('known gaps — expected to fail until fixed', () => {
   });
 
   test('menu mode toggle exposes which mode is active', async ({ page }) => {
-    test.fail();
     // 4.1.2 Name, Role, Value.
     // src/main.js:233 renders the Suggested/Customize toggle as plain buttons
     // that only swap a CSS class, so the pressed state is not in the a11y tree.
@@ -254,7 +250,6 @@ test.describe('known gaps — expected to fail until fixed', () => {
   });
 
   test('package choices are exposed as a named radio group', async ({ page }) => {
-    test.fail();
     // 1.3.1 Info and Relationships / 3.3.2 Labels or Instructions.
     // src/main.js:237 emits the package radios straight into
     // <div id="pkgchoices">; the "Choose a package" heading (src/main.js:233)

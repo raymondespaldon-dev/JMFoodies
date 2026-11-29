@@ -83,9 +83,10 @@ function sidebarSections(user, admin) {
 function renderFrame(content, { admin = false, user = null } = {}) {
   const currentPage = path.split('/').pop().replace('.html','') || (admin ? 'dashboard' : 'index');
   const label = user?.full_name || (admin ? 'Administrator' : 'Guest');
-  app.innerHTML = `<button class="sidebar-toggle" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button><div class="sidebar-scrim" id="sidebarScrim" hidden></div><div class="app-shell${admin ? ' is-admin' : ''}" id="appShell"><aside class="sidebar" id="sidebar"><a class="brand" href="${admin ? '/admin/dashboard' : '/index'}"><span class="brandmark" aria-hidden="true">${logoMark(40)}</span><span class="brandtext"><strong>JMFoodies</strong><small>${admin ? 'Admin' : 'Catering'}</small></span><button class="sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" type="button">${icon('collapse')}</button></a><div class="sidebar-body">${sidebarSections(user, admin)}</div><div class="sidebar-footer"><div class="sidebar-user"><span class="sidebar-avatar">${esc(label.slice(0,1).toUpperCase())}</span><span class="sidebar-user-text"><strong class="sidebar-user-name">${esc(label)}</strong><small class="sidebar-user-role">${admin ? 'Administrator' : user ? 'Customer' : 'Visitor'}</small></span></div><button class="sidebar-signout" id="${admin ? 'logout' : 'customerLogout'}" title="${user ? 'Sign out' : 'Sign in'}" aria-label="${user ? 'Sign out' : 'Sign in'}" type="button">${icon(user ? 'signOut' : 'signIn')}<span class="label">${user ? 'Sign out' : 'Sign in'}</span></button></div></aside><div class="main-with-sidebar"><header class="topbar"><div class="topbar-left">${icon('gauge')}<span class="topbar-title">${esc(currentPage.replaceAll('-',' '))}</span></div>${admin ? '' : '<div class="topbar-right">JMFoodies · Catering</div>'}</header><main class="shellmain${admin ? ' adminmain' : ''}">${content}</main>${admin ? '' : '<footer>JMFoodies Catering · Thoughtfully prepared for your celebrations</footer>'}<div id="notice" class="notice"></div></div></div>`;
+  app.innerHTML = `<button class="sidebar-toggle" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button><div class="sidebar-scrim" id="sidebarScrim" hidden></div><div class="app-shell${admin ? ' is-admin' : ''}" id="appShell"><aside class="sidebar" id="sidebar"><a class="brand" href="${admin ? '/admin/dashboard' : '/index'}"><span class="brandmark" aria-hidden="true">${logoMark(40)}</span><span class="brandtext"><strong>JMFoodies</strong><small>${admin ? 'Admin' : 'Catering'}</small></span><button class="sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" type="button">${icon('collapse')}</button></a><div class="sidebar-body">${sidebarSections(user, admin)}</div><div class="sidebar-footer"><div class="sidebar-user"><span class="sidebar-avatar">${esc(label.slice(0,1).toUpperCase())}</span><span class="sidebar-user-text"><strong class="sidebar-user-name">${esc(label)}</strong><small class="sidebar-user-role">${admin ? 'Administrator' : user ? 'Customer' : 'Visitor'}</small></span></div><button class="sidebar-signout" id="${admin ? 'logout' : 'customerLogout'}" title="${user ? 'Sign out' : 'Sign in'}" aria-label="${user ? 'Sign out' : 'Sign in'}" type="button">${icon(user ? 'signOut' : 'signIn')}<span class="label">${user ? 'Sign out' : 'Sign in'}</span></button></div></aside><div class="main-with-sidebar"><header class="topbar"><div class="topbar-left">${icon('gauge')}<span class="topbar-title">${esc(currentPage.replaceAll('-',' '))}</span></div>${admin ? '' : '<div class="topbar-right">JMFoodies · Catering</div>'}</header><main class="shellmain${admin ? ' adminmain' : ''}">${content}</main>${admin ? '' : '<footer>JMFoodies Catering · Thoughtfully prepared for your celebrations</footer>'}<div id="notice" class="notice" role="status" aria-live="polite"></div></div></div>`;
   document.querySelectorAll('.sidebar-link[data-page]').forEach(link => { if(link.dataset.page === currentPage) link.classList.add('active'); });
   document.querySelectorAll('select').forEach(select => enhanceSelects(select.parentElement || document));
+fixSelectA11y(document);
   const shellEl = document.querySelector('#appShell'), sidebar = document.querySelector('#sidebar'), scrim = document.querySelector('#sidebarScrim'), mobile = document.querySelector('#sidebarToggle');
   const setMobile = open => { sidebar?.classList.toggle('open', open); mobile?.setAttribute('aria-expanded', String(open)); if(scrim) scrim.hidden = !open; };
   mobile?.addEventListener('click', () => setMobile(!sidebar?.classList.contains('open'))); scrim?.addEventListener('click', () => setMobile(false));
@@ -231,13 +232,13 @@ async function registerPage(){
 }
 let currentPackage=null, categories=[], foodItems=[], selections=new Set(), mode='suggested';
 async function bookingPage(){
-await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><span>01</span><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices">${skeleton('cards')}</div><div class="step"><span>02</span><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active">Suggested menu</button><button data-mode="custom">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">${skeleton('summary')}</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<input name="event_date" type="date" required min="${new Date().toISOString().slice(0,10)}"></label><label>Event time<input name="event_time" type="time" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
+await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><span>01</span><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices" role="radiogroup" aria-label="Choose a package">${skeleton('cards')}</div><div class="step"><span>02</span><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active" aria-pressed="true">Suggested menu</button><button data-mode="custom" aria-pressed="false">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">${skeleton('summary')}</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<input name="event_date" type="date" required min="${new Date().toISOString().slice(0,10)}"></label><label>Event time<input name="event_time" type="time" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
  if(!needDb())return;
  const [{data:pkgs,error},{data:cats},{data:foods}] = await Promise.all([supabase.from('packages').select('*').eq('is_active',true).order('sort_order'),supabase.from('food_categories').select('*').order('sort_order'),supabase.from('food_items').select('*, food_categories(name)').eq('is_available',true).order('name')]);
  if(error){notify('Could not load packages: '+error.message,true);return;} categories=cats||[];foodItems=foods||[];
  document.querySelector('#pkgchoices').innerHTML=pkgs?.length?pkgs.map(p=>`<label class="pkgchoice"><input type="radio" name="package" value="${p.id}"><span><b>${esc(p.name)}</b><small>${esc(p.description||'')}</small></span><strong>${money(p.price_per_person)}<small>/person</small></strong></label>`).join(''):'<p>No packages available.</p>';
  document.querySelectorAll('[name=package]').forEach(el=>el.addEventListener('change',()=>loadPackage(el.value)));
- document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));renderMenu();}));
+ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderMenu();}));
  document.querySelector('#bookingform [name=guest_count]').addEventListener('input',renderSummary);
  document.querySelector('#bookingform').addEventListener('submit',submitBooking);
  const id=new URLSearchParams(location.search).get('package');if(id){const el=document.querySelector(`[name=package][value="${CSS.escape(id)}"]`);if(el){el.checked=true;loadPackage(id);}}
@@ -246,7 +247,7 @@ await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Ch
   const query=new URLSearchParams(location.search);
   const date=query.get('date');if(/^\d{4}-\d{2}-\d{2}$/.test(date||'')){const field=document.querySelector('#bookingform [name=event_date]');if(field)field.value=date;}
   const guests=Number(query.get('guests'));if(Number.isInteger(guests)&&guests>0){const field=document.querySelector('#bookingform [name=guest_count]');if(field)field.value=String(guests);}
-  renderSummary();enhanceSelects(document);
+  renderSummary();enhanceSelects(document); fixSelectA11y(document);
 }
 async function loadPackage(id){const {data,error}=await supabase.from('packages').select('*').eq('id',id).single();if(error)return notify(error.message,true);currentPackage=data;selections.clear();const {data:defaults}=await supabase.from('package_food_items').select('food_item_id').eq('package_id',id).eq('is_default',true);(defaults||[]).forEach(x=>selections.add(x.food_item_id));renderMenu();renderSummary();}
 function allowedFor(categoryId){return currentPackage?.package_categories?.find(x=>x.category_id===categoryId)?.selection_limit ?? 99;}
@@ -996,6 +997,21 @@ document.querySelector('#profileForm')?.addEventListener('submit', async e => {
 }
 
 
+function fixSelectA11y(root=document){
+  root.querySelectorAll('.cs').forEach(wrap=>{
+    const sel=wrap.querySelector('select');
+    const trigger=wrap.querySelector('.cs-trigger');
+    if(sel && trigger && !trigger.hasAttribute('aria-label') && !trigger.hasAttribute('aria-labelledby')){
+      const clone=sel.closest('label')?.cloneNode(true);
+      let label='';
+      if(clone){ clone.querySelectorAll('select,.cs').forEach(n=>n.remove()); label=clone.textContent.trim(); }
+      if(!label && sel.name) label=sel.name.replace(/_/g,' ');
+      if(label) trigger.setAttribute('aria-label', label);
+    }
+    if(sel) sel.setAttribute('tabindex','-1');
+  });
+}
+
 async function myBookingsPage(){
   const user = await getUser();
 
@@ -1093,35 +1109,55 @@ async function myBookingsPage(){
       const id = btn.dataset.edit;
       const b = bookings.find(x => x.id === id);
       if (!b) return;
-      const input = prompt('New guest count:', b.guest_count);
-      if (input === null) return;
-      const guests = Number(input);
-      if (!Number.isInteger(guests) || guests <= 0) {
-        notify('Guests must be a whole number greater than zero.', true);
-        return;
-      }
-      const { data: items } = await supabase
-        .from('booking_food_items')
-        .select('food_item_id')
-        .eq('booking_id', id);
-      const selected = (items || []).map(x => x.food_item_id);
-      const { data: full } = await supabase
-        .from('bookings')
-        .select('special_requests,special_food_request,menu_mode')
-        .eq('id', id)
-        .single();
-      const { error } = await supabase.rpc('update_booking', {
-        p_booking_id: id,
-        payload: {
-          guest_count: guests,
-          menu_mode: full?.menu_mode || 'custom',
-          selected_food_item_ids: selected,
-          special_requests: full?.special_requests || '',
-          special_food_request: full?.special_food_request || ''
+      const cell = btn.parentElement;
+      if (!cell) return;
+      cell.innerHTML = `<form class="inline-edit" data-edit-form="${id}" aria-label="Edit guest count for ${esc(b.booking_reference)}">
+        <label for="guests-${id}">Guests</label>
+        <input id="guests-${id}" name="guests" type="number" min="1" value="${esc(b.guest_count)}" required>
+        <button type="submit" class="btn">Save</button>
+        <button type="button" class="btn outline" data-cancel>Cancel</button>
+        <div id="edit-status-${id}" role="status" aria-live="polite" class="tiny"></div>
+      </form>`;
+      const form = cell.querySelector(`[data-edit-form="${id}"]`);
+      const statusEl = cell.querySelector(`#edit-status-${id}`);
+      form?.querySelector('[data-cancel]')?.addEventListener('click', () => myBookingsPage());
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const guests = Number(new FormData(form).get('guests'));
+        if (!Number.isInteger(guests) || guests <= 0) {
+          if (statusEl) statusEl.textContent = 'Guests must be a whole number greater than zero.';
+          return;
+        }
+        if (statusEl) statusEl.textContent = 'Saving...';
+        const { data: items } = await supabase
+          .from('booking_food_items')
+          .select('food_item_id')
+          .eq('booking_id', id);
+        const selected = (items || []).map(x => x.food_item_id);
+        const { data: full } = await supabase
+          .from('bookings')
+          .select('special_requests,special_food_request,menu_mode')
+          .eq('id', id)
+          .single();
+        const { error } = await supabase.rpc('update_booking', {
+          p_booking_id: id,
+          payload: {
+            guest_count: guests,
+            menu_mode: full?.menu_mode || 'custom',
+            selected_food_item_ids: selected,
+            special_requests: full?.special_requests || '',
+            special_food_request: full?.special_food_request || ''
+          }
+        });
+        if (error) {
+          if (statusEl) statusEl.textContent = error.message;
+          notify(error.message, true);
+        } else {
+          notify('Booking updated. It will be re-reviewed by our team.');
+          myBookingsPage();
         }
       });
-      notify(error?.message || 'Booking updated. It will be re-reviewed by our team.', !!error);
-      if (!error) myBookingsPage();
+      form?.querySelector('input[name="guests"]')?.focus();
     });
   });
 }
@@ -1518,7 +1554,7 @@ async function adminCancellationRequests() {
 
 
 function table(rows,cols){return `<div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${c.replaceAll('_',' ')}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-async function adminBookings(){if(!await requireAdmin())return;adminShell(`<h1>Booking management</h1><div class="toolbar"><input id="search" placeholder="Search reference, customer or event"><select id="filter"><option value="">All statuses</option>${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(x=>`<option>${x}</option>`).join('')}</select></div><div id="rows">${skeleton('table')}</div>`);async function load(){let q=supabase.from('bookings').select('*').order('created_at',{ascending:false}).limit(150);const status=document.querySelector('#filter').value;if(status)q=q.eq('status',status);const rawTerm=document.querySelector('#search').value.trim();const quotedTerm=rawTerm.replace(/\\/g,'\\\\\\\\').replace(/"/g,'\\"').replace(/[%_]/g,'\\\\$&');/*PostgREST unescapes one level: LIKE literals need \\% and \\_, a literal backslash needs \\\\*/if(quotedTerm)q=q.or(`booking_reference.ilike."%${quotedTerm}%",full_name.ilike."%${quotedTerm}%",event_name.ilike."%${quotedTerm}%"`);const {data,error}=await q;document.querySelector('#rows').innerHTML=error?esc(error.message):`<div class="tablewrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Event</th><th>Date</th><th>Guests</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody>${(data||[]).map(b=>`<tr><td>${esc(b.booking_reference)}</td><td>${esc(b.full_name)}</td><td>${esc(b.event_name)}</td><td>${esc(b.event_date)}</td><td>${b.guest_count}</td><td>${money(b.estimated_total)}</td><td>${esc(b.status)}</td><td><select data-status="${b.id}">${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`;document.querySelectorAll('[data-status]').forEach(el=>el.addEventListener('change',async()=>{const {error}=await supabase.from('bookings').update({status:el.value}).eq('id',el.dataset.status);notify(error?.message||'Booking status updated.',!!error);if(!error)load();}));enhanceSelects(document);}
+async function adminBookings(){if(!await requireAdmin())return;adminShell(`<h1>Booking management</h1><div class="toolbar"><input id="search" placeholder="Search reference, customer or event"><select id="filter"><option value="">All statuses</option>${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(x=>`<option>${x}</option>`).join('')}</select></div><div id="rows">${skeleton('table')}</div>`);async function load(){let q=supabase.from('bookings').select('*').order('created_at',{ascending:false}).limit(150);const status=document.querySelector('#filter').value;if(status)q=q.eq('status',status);const rawTerm=document.querySelector('#search').value.trim();const quotedTerm=rawTerm.replace(/\\/g,'\\\\\\\\').replace(/"/g,'\\"').replace(/[%_]/g,'\\\\$&');/*PostgREST unescapes one level: LIKE literals need \\% and \\_, a literal backslash needs \\\\*/if(quotedTerm)q=q.or(`booking_reference.ilike."%${quotedTerm}%",full_name.ilike."%${quotedTerm}%",event_name.ilike."%${quotedTerm}%"`);const {data,error}=await q;document.querySelector('#rows').innerHTML=error?esc(error.message):`<div class="tablewrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Event</th><th>Date</th><th>Guests</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody>${(data||[]).map(b=>`<tr><td>${esc(b.booking_reference)}</td><td>${esc(b.full_name)}</td><td>${esc(b.event_name)}</td><td>${esc(b.event_date)}</td><td>${b.guest_count}</td><td>${money(b.estimated_total)}</td><td>${esc(b.status)}</td><td><select data-status="${b.id}">${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select><input class="status-reason" data-reason="${b.id}" aria-label="Reason for status change" placeholder="Reason (cancelled / rejected)"></td></tr>`).join('')}</tbody></table></div>`;document.querySelectorAll('[data-status]').forEach(el=>el.addEventListener('change',async()=>{const needsReason=el.value==='cancelled'||el.value==='rejected';const reasonEl=document.querySelector(`[data-reason="${el.dataset.status}"]`);const reason=reasonEl?.value.trim()||'';if(needsReason&&!reason){notify('A reason is required for cancelled or rejected.',true);el.value=el.dataset.prevStatus||el.value;return;}const patch={status:el.value,admin_notes:needsReason?reason:null};const {error}=await supabase.from('bookings').update(patch).eq('id',el.dataset.status);if(error){notify(error.message,true);el.value=el.dataset.prevStatus||el.value;return;}el.dataset.prevStatus=el.value;notify('Booking status updated.');load();}));document.querySelectorAll('[data-status]').forEach(el=>el.dataset.prevStatus=el.value);enhanceSelects(document); fixSelectA11y(document);}
 document.querySelector('#filter').addEventListener('change',load);document.querySelector('#search').addEventListener('input',()=>{clearTimeout(window._searchTimer);window._searchTimer=setTimeout(load,300)});load();}
 
 async function adminPackages() {
@@ -1668,7 +1704,7 @@ async function adminPackages() {
         </section>
       `;
     }).join('') || '<p>No packages found.</p>';
-    enhanceSelects(document);
+    enhanceSelects(document); fixSelectA11y(document);
   }
 
   // Add a new package
@@ -1975,7 +2011,7 @@ async function adminFood() {
     if (!data?.length) {
       list.innerHTML = '<p>No food items found.</p>';
     }
-    enhanceSelects(document);
+    enhanceSelects(document); fixSelectA11y(document);
   }
 
   // Add a new dish
