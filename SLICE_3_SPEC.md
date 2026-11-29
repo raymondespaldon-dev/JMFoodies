@@ -455,3 +455,61 @@ Verified in `database/02_functions.sql`:
 ### What this review did not do
 
 It verified the contract against the schema and the existing triggers. It did **not** execute anything — there is no `SUPABASE_DB_URL` on this machine, so no SQL has been run. The first real proof is `npm run test:db` in the `slice3-db` worker.
+
+---
+
+## 10. Authoritative Booking Status State Machine (ADR 0002)
+
+### 10.1 Status Enum & Roles
+- **Enum (`database/01_schema.sql:4`):** `pending`, `under_review`, `approved`, `confirmed`, `rejected`, `cancelled`, `completed`.
+- **Actors:**
+  - **Customer:** Authenticated user (`auth.uid()`, `profiles.role = 'customer'`). Cannot update `bookings.status` directly (`database/03_policies.sql:33-34`, `database/02_functions.sql:28-51`).
+  - **Admin:** Authenticated user where `public.is_admin()` is true (`profiles.role = 'admin'`).
+  - **System (RPC):** `SECURITY DEFINER` Postgres functions (`create_booking`, `update_booking`, `review_booking_cancellation_request`).
+
+### 10.2 Transition Matrix & Enforcement Locations
+
+| From Status | To Status | Authorized Actor | Current Enforcement Location | Target Authoritative Enforcement | Audit / Side Effects |
+|---|---|---|---|---|---|
+| *(new)* | `pending` | Customer (via RPC) | `public.create_booking` (`05_booking_rpc.sql:356`); direct customer `INSERT` removed (`03_policies.sql:34`) | `public.create_booking` only | `booking_status_log` (`02_functions.sql:33-34,67`) inserts initial `pending` row |
+| `pending` | `confirmed` | Admin | `adminBookings` direct `UPDATE` (`src/main.js:1520`) + `"admin update bookings"` (`03_policies.sql:35`) | DB `BEFORE UPDATE` state-machine trigger or admin transition RPC (`02_functions.sql`) | `booking_status_log` logs `old_status → new_status`, `auth.uid()`, `admin_notes` |
+| `confirmed` | `completed` | Admin | `adminBookings` direct `UPDATE` (`src/main.js:1520`) | DB `BEFORE UPDATE` state-machine trigger or admin transition RPC (`02_functions.sql`) | `booking_status_log` logs transition |
+| `pending` / `confirmed` *(see OD-1 for `under_review`, `approved`)* | `cancelled` | Admin (via cancellation review or direct admin cancel) | `public.review_booking_cancellation_request` (`02_functions.sql:124-138`) allows `pending`, `under_review`, `approved`, `confirmed`; `adminBookings` (`src/main.js:1520`) allows direct `UPDATE` without reason | `review_booking_cancellation_request` + DB state-machine trigger / admin cancel RPC requiring reason (`VIBE_CODING_OS.md:525`) | `booking_status_log` logs transition + reason; `review_booking_cancellation_request` notifies customer (`02_functions.sql:149-184`) |
+| `rejected`, `cancelled`, `completed` | *(any)* | **None (Terminal)** | **Not enforced in DB** (`adminBookings` can overwrite any status) | DB `BEFORE UPDATE` state-machine trigger rejects all outgoing transitions (`No un-cancel, no completed → confirmed`, `VIBE_CODING_OS.md:525`) | Raises exception; no history written |
+
+*(Note: `public.update_booking` at `database/05_booking_rpc.sql:449` permits customer edits to `guest_count`, menu items, and notes only when `status in ('pending', 'under_review')`, without changing `status`.)*
+
+---
+
+## 11. Server-Authoritative Capacity, Notice & Cancellation-Window Rules
+
+| Rule | Source Definition | Current Server Enforcement | Gaps / Target Enforcement |
+|---|---|---|---|
+| **Daily Capacity (`max_bookings_per_day`)** | `business_settings` (`key = 'app_settings'`, default `2`, `src/main.js:2046`) | `public.create_booking` (`05_booking_rpc.sql:313-326`) counts `bookings` on `event_date` with `status not in ('cancelled', 'rejected')`; raises `P0006` (`CAPACITY_REACHED`) | No transaction lock against concurrent races; `check_booking_constraints()` (`02_functions.sql:42-59`) does not enforce `max_bookings_per_day` (see **OD-5**) |
+| **Blocked Availability** | `public.availability` (`is_blocked = true`, full-day `start_time is null` or `event_time >= start_time and (end_time is null or event_time < end_time)`) | Enforced in both `create_booking` (`05_booking_rpc.sql:299-310`, `P0004`) and `check_booking_constraints()` (`02_functions.sql:50-53`) | Enforced at both RPC and trigger layers |
+| **Exact Start-Time Collision** | No two bookings at same `(event_date, event_time)` with `status in ('approved', 'confirmed')` | Enforced in both `create_booking` (`05_booking_rpc.sql:328-336`, `P0005`) and `check_booking_constraints()` (`02_functions.sql:54-57`) | Exact start-time only; concurrent race until locked (see **OD-5**) |
+| **Minimum Notice** | 3 calendar days (`VIBE_CODING_OS.md:523`, `SLICE_3_SPEC.md:420`); `app_settings.minimum_notice_days` (`src/main.js:2046`, default `3`); `booking_rules.minimum_advance_days` (`04_seed.sql:14`, `3`) | `create_booking` (`05_booking_rpc.sql:294-297`) & `update_booking` (`05_booking_rpc.sql:453-456`) hardcode `current_date + interval '3 days'` (`P0003`) | Hardcoded vs. `business_settings` & `Asia/Manila` date (see **OD-3**) |
+| **Cancellation Window** | `business_settings` (`key = 'app_settings'`, `cancellation_window_hours`, default `24`, `src/main.js:2046`) | **Not enforced** in `review_booking_cancellation_request` (`02_functions.sql:72-190`) or `booking_cancellation_requests` `INSERT` (`src/main.js:781-788`) | Semantics unspecified in source (see **OD-4**) |
+
+---
+
+## 12. Open Decisions (Ambiguous Business Rules — Design Blocked)
+
+The following ambiguities exist in the checked-in sources and **must not** be guessed during implementation:
+
+1. **OD-1 — Canonical Status Set (`under_review`, `approved`, `rejected`):**
+   - `VIBE_CODING_OS.md:525` states `pending → confirmed → completed` and `pending/confirmed → cancelled`.
+   - `database/01_schema.sql:4`, `database/02_functions.sql:124-129`, `database/05_booking_rpc.sql:449`, and `src/main.js:1520` also include `under_review`, `approved`, and `rejected`.
+   - *Decision needed:* Retain `under_review` / `approved` / `rejected` with explicit transitions (`pending → under_review → approved → confirmed → completed`, `pending | under_review → rejected`), or collapse to `pending → confirmed → completed` (+ `cancelled`)?
+2. **OD-2 — Admin-Initiated Cancellation Reason & Transition Path:**
+   - `VIBE_CODING_OS.md:525` requires admin-only `pending/confirmed → cancelled` with a mandatory reason + actor + timestamp. Currently `adminBookings` (`src/main.js:1520`) updates `status` directly without a reason.
+   - *Decision needed:* Enforce via a new `SECURITY DEFINER` admin transition RPC (requiring `p_reason` for `cancelled`/`rejected`) or via a `BEFORE UPDATE` trigger requiring `new.admin_notes`?
+3. **OD-3 — Dynamic `minimum_notice_days` vs. Hardcoded 3 Days & Timezone:**
+   - `create_booking` (`05_booking_rpc.sql:294`) and `update_booking` (`05_booking_rpc.sql:453`) hardcode `current_date + interval '3 days'`, whereas `src/main.js:2046` edits `app_settings.minimum_notice_days` and `04_seed.sql:14` seeds `booking_rules.minimum_advance_days`.
+   - *Decision needed:* Should RPCs read `app_settings.minimum_notice_days` dynamically (falling back to `3`) and evaluate `today` in `Asia/Manila` (`(now() at time zone 'Asia/Manila')::date`)?
+4. **OD-4 — Cancellation Window (`cancellation_window_hours`) Semantics:**
+   - `src/main.js:2046` stores `cancellation_window_hours` (default `24`) in `app_settings`, but no source defines how it is enforced.
+   - *Decision needed:* Does `cancellation_window_hours` (a) block customer cancellation request submission within `N` hours before `event_date + event_time` (`Asia/Manila`), (b) only flag late requests for admin discretion in `review_booking_cancellation_request`, or (c) measure hours since `bookings.created_at`?
+5. **OD-5 — Capacity Concurrency Locking:**
+   - `create_booking` (`05_booking_rpc.sql:319-336`) checks `max_bookings_per_day` and exact-time collisions without a transaction lock, allowing concurrent requests to race past the cap.
+   - *Decision needed:* Confirm use of `pg_advisory_xact_lock(hashtext('booking_date:' || v_event_date::text))` inside `create_booking` (and whether `check_booking_constraints()` should also enforce `max_bookings_per_day`).
