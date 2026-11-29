@@ -42,6 +42,7 @@ declare
   v_booking_id uuid;
   v_created_at timestamptz;
   v_max_per_day integer;
+  v_min_notice_days integer;
 begin
   -- 2.1 Hard identity binding. Anonymous execution is prohibited.
   v_customer_id := auth.uid();
@@ -291,9 +292,15 @@ begin
     raise exception using errcode = 'P0002',
       message = 'EVENT_DATE_PAST: Event date cannot be in the past.';
   end if;
-  if v_event_date < (current_date + interval '3 days')::date then
+  select coalesce((bs.value->>'minimum_notice_days')::integer, 3)
+    into v_min_notice_days
+    from (select 1) x
+    left join public.business_settings bs on bs.key = 'app_settings';
+  if v_min_notice_days is null then v_min_notice_days := 3; end if;
+
+  if v_event_date < (((now() at time zone 'Asia/Manila')::date) + v_min_notice_days * interval '1 day')::date then
     raise exception using errcode = 'P0003',
-      message = 'MINIMUM_NOTICE_NOT_MET: Bookings require at least 3 calendar days advance notice.';
+      message = 'MINIMUM_NOTICE_NOT_MET: Bookings require at least ' || v_min_notice_days || ' days advance notice.';
   end if;
 
   if exists (
@@ -308,6 +315,9 @@ begin
     raise exception using errcode = 'P0004',
       message = 'TIME_SLOT_UNAVAILABLE: The selected event date/time is unavailable.';
   end if;
+
+  -- OD-5A: serialize capacity checks per event date before enforcing the cap.
+  perform pg_advisory_xact_lock(hashtext('booking_date:' || v_event_date::text));
 
   -- capacity: enforce max bookings per day from business_settings (default 2).
   select coalesce((bs.value->>'max_bookings_per_day')::integer, 2)
@@ -425,6 +435,7 @@ declare
   v_pc record;
   v_count integer;
   v_old_status text;
+  v_min_notice_days integer;
 begin
   v_customer_id := auth.uid();
   if v_customer_id is null then
@@ -450,7 +461,13 @@ begin
     raise exception using errcode = 'P0030',
       message = 'BOOKING_NOT_EDITABLE: Only pending or under-review bookings can be edited.';
   end if;
-  if v_booking.event_date < (current_date + interval '3 days')::date then
+  select coalesce((bs.value->>'minimum_notice_days')::integer, 3)
+    into v_min_notice_days
+    from (select 1) x
+    left join public.business_settings bs on bs.key = 'app_settings';
+  if v_min_notice_days is null then v_min_notice_days := 3; end if;
+
+  if v_booking.event_date < (((now() at time zone 'Asia/Manila')::date) + v_min_notice_days * interval '1 day')::date then
     raise exception using errcode = 'P0003',
       message = 'MINIMUM_NOTICE_NOT_MET: This booking can no longer be edited (event too soon).';
   end if;

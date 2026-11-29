@@ -1,7 +1,7 @@
 # JMFoodies — Operator Runbook (REFRESHED — Slice 3 merged)
 
 **Branch:** `feat/booking-hardening` (tip: `a6be92b`)
-**Status:** Merged and review **SHIP** (no P0/P1). SQL tests executed against staging DB — **28/28 PASS** (`npm run test:db`); E2E booking path **23 passed**; build green.
+**Status:** Merged and review **SHIP** (no P0/P1). SQL tests executed against staging DB — **30/30 PASS** (`npm run test:db`); E2E booking path **23 passed**; build green.
 
 ## 1. Prerequisites
 - Node.js 20+, npm
@@ -82,7 +82,7 @@ Safe order for an existing database:
    - New columns: `alter table public.notifications add column if not exists booking_id uuid;` (same for `cancellation_request_id`, `booking_cancellation_requests.reviewed_at`).
    - New policy: `create policy "customer update own pending booking" on public.bookings for update using (...) with check (...);` (skip if it already exists).
    - New function: re-run `database/05_booking_rpc.sql` in full — it uses `create or replace function`, so it is idempotent and safe to re-run.
-3. Re-run `npm run test:db` against staging and confirm `28/28 passed`.
+3. Re-run `npm run test:db` against staging and confirm `30/30 passed`.
 4. Only then point the app at the updated database.
 
 ## 9b. Rollback
@@ -97,7 +97,7 @@ Safe order for an existing database:
 - Full SEO / SSR (the app is client-side rendered)
 
 ## Honest implementation note
-This is a functional foundation, not a fully production-certified catering platform. The `create_booking` RPC now recomputes all prices server-side and writes atomically, and the SQL tests have since been executed against staging — **28/28 PASS** (`npm run test:db`). The security findings in `docs/security-audit.md` are resolved (S3-06 server-side authorization, S3-07 admin search hardening). Before taking live bookings, point the app at the staging database and re-run the suite after any schema or RPC change.
+This is a functional foundation, not a fully production-certified catering platform. The `create_booking` RPC now recomputes all prices server-side and writes atomically, and the SQL tests have since been executed against staging — **30/30 PASS** (`npm run test:db`). The security findings in `docs/security-audit.md` are resolved (S3-06 server-side authorization, S3-07 admin search hardening). Before taking live bookings, point the app at the staging database and re-run the suite after any schema or RPC change.
 
 ## Verify your setup
 ```powershell

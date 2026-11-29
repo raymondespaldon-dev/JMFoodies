@@ -3,10 +3,17 @@ declare
   v_uid uuid := 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
   v_pkg uuid;
   v_base numeric(10,2);
-  v_event_date date := (current_date + interval '3 days')::date;
+  -- OD-3A: the RPC evaluates notice in Asia/Manila, so seed in the same zone.
+  v_event_date date := ((now() at time zone 'Asia/Manila')::date + 3);
 begin
   insert into auth.users (id, email) values (v_uid, 'test@example.com') on conflict (id) do nothing;
   insert into public.profiles (id, full_name, role) values (v_uid, 'Test Customer', 'customer') on conflict (id) do nothing;
+
+  -- Raise the OD-5A cap inside the rolled-back test; this case targets slot
+  -- collision, not capacity, and staging data could fill the same date.
+  insert into public.business_settings (key, value)
+  values ('app_settings', jsonb_build_object('max_bookings_per_day', 99))
+  on conflict (key) do update set value = excluded.value;
 
   select id, price_per_person into v_pkg, v_base from public.packages where name = 'Standard Package';
   update public.packages set is_active = true where id = v_pkg;

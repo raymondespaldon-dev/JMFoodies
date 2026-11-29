@@ -42,7 +42,7 @@ end; $$;
 create or replace function public.check_booking_constraints()
 returns trigger language plpgsql security definer set search_path=public
 as $$
-declare min_guests integer; blocked boolean;
+declare min_guests integer; blocked boolean; v_max_per_day integer; v_count integer;
 begin
  select minimum_guests into min_guests from public.packages where id=new.package_id and is_active=true;
  if min_guests is null then raise exception 'Selected package is unavailable'; end if;
@@ -54,6 +54,22 @@ begin
  if exists(select 1 from public.bookings b where b.event_date=new.event_date and b.event_time=new.event_time
    and b.status in ('approved','confirmed') and b.id is distinct from new.id) then
    raise exception 'This event time already has an approved reservation';
+ end if;
+
+ -- OD-5A: enforce the settings-driven daily capacity in the constraint trigger too.
+ select coalesce((bs.value->>'max_bookings_per_day')::integer, 2)
+   into v_max_per_day
+   from (select 1) x
+   left join public.business_settings bs on bs.key = 'app_settings';
+ if v_max_per_day is null then v_max_per_day := 2; end if;
+ select count(*) into v_count
+   from public.bookings b
+   where b.event_date = new.event_date
+     and b.status not in ('cancelled', 'rejected')
+     and b.id is distinct from new.id;
+ if v_count >= v_max_per_day then
+   raise exception using errcode = 'P0006',
+     message = 'CAPACITY_REACHED: No more bookings can be accepted on this date.';
  end if;
  return new;
 end; $$;

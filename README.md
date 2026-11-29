@@ -4,7 +4,7 @@ A Vite + vanilla JavaScript + Supabase starter implementation for the JMFoodies 
 
 For step-by-step operator instructions (setup, dev server, SQL tests, build verification, deployment and admin bootstrap), see [docs/runbook.md](docs/runbook.md).
 
-> **Honest implementation note:** this is a functional foundation, not a fully production-certified catering platform. The `create_booking` RPC now recomputes all prices server-side and writes atomically, and the SQL tests have been executed against staging — **28/28 PASS** (`npm run test:db`). The security findings in `docs/security-audit.md` are resolved. Before taking live bookings, point the app at the staging database and re-run the suite after any schema or RPC change.
+> **Honest implementation note:** this is a functional foundation, not a fully production-certified catering platform. The `create_booking` RPC now recomputes all prices server-side and writes atomically, and the SQL tests have been executed against staging — **30/30 PASS** (`npm run test:db`). The security findings in `docs/security-audit.md` are resolved. Before taking live bookings, point the app at the staging database and re-run the suite after any schema or RPC change.
 
 ## Requirements
 - Node.js 20+ and npm

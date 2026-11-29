@@ -60,6 +60,12 @@ begin
   insert into public.package_categories (package_id, category_id, selection_limit, is_required)
     values (v_pkg, v_cat, 1, true) on conflict (package_id, category_id) do nothing;
 
+  -- This test seeds many bookings on one date; raise the OD-5A cap inside the
+  -- rolled-back transaction so capacity enforcement does not mask status rules.
+  insert into public.business_settings (key, value)
+  values ('app_settings', jsonb_build_object('max_bookings_per_day', 99))
+  on conflict (key) do update set value = excluded.value;
+
   -- one booking per case; distinct times so the collision check stays quiet
   insert into public.bookings (
     customer_id, booking_reference, package_id, full_name, email, phone,
