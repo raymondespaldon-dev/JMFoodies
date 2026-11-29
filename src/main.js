@@ -183,7 +183,46 @@ async function loginPage(){
   return () => slideshow && clearInterval(slideshow);
 }
 
-async function authPage(register=false){if(!register)return loginPage();const copy={title:'Create your account',sub:'Save your bookings and make every celebration easier.',action:'Create account'};await shell(`<section class="auth-layout"><div class="auth-art"><div class="auth-art-brand">${logoMark(72)}<span>JMFoodies</span></div><h1>Masarap na handa,<br><em>masayang salu-salo.</em></h1><p>Thoughtful Filipino catering for the moments worth sharing.</p></div><section class="auth panel"><h1>${copy.title}</h1><p class="muted">${copy.sub}</p><form id="authform"><label>Email address<input name="email" type="email" required autocomplete="email"></label><label>Password<div class="password-field"><input name="password" type="password" minlength="8" required autocomplete="new-password"><button type="button" class="password-toggle" aria-label="Show password">Show</button></div></label><label>Full name<input name="name" required autocomplete="name"></label><button class="btn block" type="submit">${copy.action}</button></form><p class="muted auth-switch">Already registered? <a href="/login">Sign in</a></p><a class="textlink" href="#" id="forgot">Forgot password?</a></section></section>`);document.querySelector('.password-toggle')?.addEventListener('click',e=>{const input=e.currentTarget.previousElementSibling;input.type=input.type==='password'?'text':'password';e.currentTarget.textContent=input.type==='password'?'Show':'Hide';});if(!needDb())return;document.querySelector('#authform').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),email=f.get('email'),password=f.get('password');const result=await supabase.auth.signUp({email,password,options:{data:{full_name:f.get('name')}}});if(result.error)return notify(result.error.message,true);notify('Account created. Check your email if confirmation is enabled.');});document.querySelector('#forgot').addEventListener('click',async e=>{e.preventDefault();const email=prompt('Enter your account email');if(!email)return;const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/login'});notify(error?.message||'Password reset email requested.',!!error);});}
+async function authPage(register=false){ if(!register) return loginPage(); return registerPage(); }
+
+async function registerPage(){
+  app.innerHTML = `<main class="reg-page">
+    <a class="reg-back" href="/index" aria-label="Back to home"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</a>
+    <section class="reg-card" aria-labelledby="reg-title">
+      <a class="reg-brand" href="/index" aria-label="JMFoodies home"><span class="reg-mark">${logoMark(44)}</span><strong>JMFoodies</strong></a>
+      <h1 id="reg-title">Create your account</h1>
+      <p class="reg-sub">Save your bookings and make every celebration easier.</p>
+      <form id="authform">
+        <label>Email address<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label>Password<span class="reg-pass"><input name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"><button type="button" class="password-toggle" aria-label="Show password">Show</button></span></label>
+        <label>Full name<input name="name" required autocomplete="name" placeholder="Your full name"></label>
+        <button class="reg-submit" type="submit">Create account</button>
+      </form>
+      <p class="reg-switch">Already have an account? <a href="/login">Sign in</a></p>
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    </section>
+  </main>`;
+
+  document.querySelector('.password-toggle')?.addEventListener('click', e => {
+    const input = e.currentTarget.previousElementSibling;
+    input.type = input.type === 'password' ? 'text' : 'password';
+    e.currentTarget.textContent = input.type === 'password' ? 'Show' : 'Hide';
+    e.currentTarget.setAttribute('aria-label', input.type === 'password' ? 'Show password' : 'Hide password');
+  });
+
+  document.querySelector('#authform').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    if(!isConfigured) return notify('Connect your Supabase project before creating an account.', true);
+    const result = await supabase.auth.signUp({
+      email: f.get('email'),
+      password: f.get('password'),
+      options: { data: { full_name: f.get('name') } }
+    });
+    if(result.error) return notify(result.error.message, true);
+    notify('Account created. Check your email if confirmation is enabled.');
+  });
+}
 let currentPackage=null, categories=[], foodItems=[], selections=new Set(), mode='suggested';
 async function bookingPage(){
 await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><span>01</span><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices">Loading packages…</div><div class="step"><span>02</span><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active">Suggested menu</button><button data-mode="custom">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">Choose a package to begin.</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<input name="event_date" type="date" required min="${new Date().toISOString().slice(0,10)}"></label><label>Event time<input name="event_time" type="time" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
