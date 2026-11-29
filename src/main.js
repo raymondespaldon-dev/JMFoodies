@@ -8,7 +8,12 @@ const app = document.querySelector('#app');
 const path = location.pathname;
 const isAdminPage = path.includes('/admin/');
 const page = path.split('/').pop().replace('.html','') || 'index';
-const money = n => new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:2}).format(Number(n||0));
+const money = n => {
+  if (n === null || n === undefined) return '₱0.00';
+  const v = Number(n);
+  if (!Number.isFinite(v)) return '—';
+  return new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:2}).format(v);
+};
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function formatEventDate(value){
   if(!value) return 'Date not specified';
@@ -258,6 +263,7 @@ async function submitBooking(e){
 
   if(!currentPackage)return notify('Please choose a package.',true);
   const f=new FormData(form),guests=Number(f.get('guest_count')),minimum=Number(currentPackage.minimum_guests||1);
+  if (!Number.isInteger(guests) || guests <= 0) return notify('Guests must be a whole number greater than zero.', true);
   if(guests<minimum)return notify(`This package requires at least ${minimum} guests.`,true);
 
 const { data: rules, error: rulesError } = await supabase
