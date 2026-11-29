@@ -60,7 +60,7 @@ Deploy the `dist/` folder to a static host (Netlify, Vercel, Cloudflare Pages).
 - Staging `SUPABASE_DB_URL` must **not** be committed or deployed
 
 ## 8. Admin page checklist
-All 7 admin pages must be present and functional:
+All 8 admin pages must be present and functional:
 - `/admin/dashboard.html`
 - `/admin/bookings.html`
 - `/admin/packages.html`
@@ -68,11 +68,25 @@ All 7 admin pages must be present and functional:
 - `/admin/reports.html`
 - `/admin/settings.html`
 - `/admin/cancellation-requests.html`
+- `/admin/availability.html`
 
-## 9. Known open items (next slice)
-- Add `notifications` + `booking_cancellation_requests` tables + RLS policies to the repo SQL
-- Fix admin `.or()` search-filter injection (`adminBookings` term interpolation)
-- Then re-verify and update this runbook
+## 9. Applying schema changes to an existing database (migration)
+The SQL files are written for a **fresh** project. To apply them to a database that already has data, do **not** re-run `01_schema.sql` (it uses `create table` without `if not exists`).
+
+Safe order for an existing database:
+1. Back up first: Supabase dashboard → Database → Backups → "Create backup", or `pg_dump` via the staging connection string.
+2. Run only the **new** statements:
+   - New columns: `alter table public.notifications add column if not exists booking_id uuid;` (same for `cancellation_request_id`, `booking_cancellation_requests.reviewed_at`).
+   - New policy: `create policy "customer update own pending booking" on public.bookings for update using (...) with check (...);` (skip if it already exists).
+   - New function: re-run `database/05_booking_rpc.sql` in full — it uses `create or replace function`, so it is idempotent and safe to re-run.
+3. Re-run `npm run test:db` against staging and confirm `24/24 passed`.
+4. Only then point the app at the updated database.
+
+## 9b. Rollback
+- Functions: `create or replace function` can be reverted by re-running the previous version of `05_booking_rpc.sql` from git (`git show <commit>:database/05_booking_rpc.sql`).
+- Columns: `alter table ... drop column ...` only if no data depends on them; prefer leaving nullable columns in place.
+- Policies: `drop policy "name" on public.table;` then re-create the previous version.
+- There is no automated migration runner in v1; every change is applied by hand against staging first, then production.
 
 ## 10. What is NOT in scope for v1
 - Online payments, webhooks, background jobs
