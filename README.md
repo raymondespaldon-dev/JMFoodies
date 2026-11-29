@@ -21,6 +21,8 @@ For step-by-step operator instructions (setup, dev server, SQL tests, build veri
    - `database/02_functions.sql`
    - `database/03_policies.sql`
    - `database/04_seed.sql`
+   - `database/05_booking_rpc.sql`
+   - `database/06_price_guard.sql`
 6. In the terminal run `npm run dev` and open the local URL shown by Vite (normally http://localhost:5173). If another Vite project already uses port 5173, pin a different one with `npm run dev -- --port 5174 --strictPort` and add that origin (e.g. `http://localhost:5174/**`) to the Supabase Auth redirect URLs.
 
 ## Supabase Auth
