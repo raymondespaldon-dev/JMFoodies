@@ -3273,6 +3273,8 @@ body:has(.cf-home) #app {
 /* â”€â”€ Hero band â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .cf-hero {
     position: relative;
+    /* Fill the first viewport below the sticky nav; no cream strip under it. */
+    min-height: calc(100vh - 80px);
     padding: clamp(40px, 5vw, 64px) 0 clamp(92px, 9vw, 118px);
     background: var(--cf-maroon);
     color: #fff;
