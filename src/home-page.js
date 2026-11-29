@@ -1,6 +1,7 @@
 import { supabase, isConfigured } from './supabase.js';
 import { logoMark } from './brand.js';
 import { mountDatePicker, formatHuman, todayISO } from './datepicker.js';
+import { skeleton } from './skeleton.js';
 
 const app = document.querySelector('#app');
 const money = value => new Intl.NumberFormat('en-PH', {
@@ -96,6 +97,7 @@ function packageCard(pkg) {
 
 function markup() {
   return `<div class="cf-home">
+    <div class="cf-ticker">Now booking · holiday celebrations and year-end parties · See available dates</div>
     <header class="cf-nav" data-cf-nav>
       <div class="cf-wrap cf-nav-in">
         <a class="cf-brand" href="/index" aria-label="JMFoodies home">
@@ -111,146 +113,88 @@ function markup() {
         <div class="cf-nav-right">
           <a class="cf-btn cf-btn-outline" href="/login">Sign in</a>
           <a class="cf-btn cf-btn-maroon" href="/booking">Book Now</a>
-          <button class="cf-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="cf-navigation">${ico('menu')}</button>
+          <button class="cf-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="cf-navigation">${ico("menu")}</button>
         </div>
       </div>
     </header>
-
     <main class="cf-main">
       <section class="cf-hero" aria-labelledby="cf-title">
-        <div class="cf-hero-glow" aria-hidden="true"></div>
+        <div class="cf-hero-bg" aria-hidden="true"></div>
         <div class="cf-wrap">
-          <div class="cf-hero-grid">
-            <div class="cf-hero-copy">
-              <h1 id="cf-title">Filipino <em>flavors</em><br>made for gathering.</h1>
-              <p class="cf-hero-lede">From family milestones to team celebrations, JMFoodies brings comforting food and thoughtful catering to the table.</p>
-              <div class="cf-hero-actions">
-                <a class="cf-btn cf-btn-white" href="/booking">Plan your event</a>
-                <a class="cf-btn cf-btn-ghost" href="#packages">Explore packages</a>
-              </div>
-            </div>
-
-            <div class="cf-plate" data-cf-slider role="region" aria-roledescription="carousel" aria-label="Featured JMFoodies dishes" tabindex="0">
-              <div class="cf-plate-frame">
-                <div class="cf-slide-track"></div>
-                <div class="cf-plate-cap"><span>On the table</span><em data-cf-caption>${esc(heroSlides[0].title)}</em></div>
-                <div class="cf-plate-dots" role="group" aria-label="Choose a featured dish"></div>
-                <button class="cf-round cf-round-prev" type="button" aria-label="Previous featured dish">${ico('left')}</button>
-                <button class="cf-round cf-round-next" type="button" aria-label="Next featured dish">${ico('right')}</button>
-              </div>
+          <div class="cf-hero-center">
+            <p class="cf-eyebrow">We cater, you celebrate</p>
+            <h1 id="cf-title">Filipino <em>flavors</em><br>made for gathering.</h1>
+            <p class="cf-hero-lede">Comforting food, generous tables, and thoughtful service for every reason to bring people together.</p>
+            <div class="cf-hero-actions">
+              <a class="cf-btn cf-btn-white" href="/booking">Plan your event</a>
+              <a class="cf-btn cf-btn-ghost" href="#services">See what we do</a>
             </div>
           </div>
-
+          <div class="cf-gallery" data-cf-slider role="region" aria-roledescription="carousel" aria-label="Featured JMFoodies dishes" tabindex="0">
+            <div class="cf-slide-track"></div>
+            <div class="cf-gallery-cap"><span>On the table</span><em data-cf-caption>${esc(heroSlides[0].title)}</em></div>
+            <div class="cf-plate-dots" role="group" aria-label="Choose a featured dish"></div>
+            <button class="cf-round cf-round-prev" type="button" aria-label="Previous featured dish">${ico("left")}</button>
+            <button class="cf-round cf-round-next" type="button" aria-label="Next featured dish">${ico("right")}</button>
+          </div>
           <div class="cf-facts">
-            ${COPY.facts.map(([big, small]) => `<div><b>${big}</b><span>${small}</span></div>`).join('')}
+            ${COPY.facts.map(([big, small]) => `<div><b>${big}</b><span>${small}</span></div>`).join("")}
           </div>
         </div>
-
         <div class="cf-booker" data-cf-booker>
           <button class="cf-field" type="button" data-cf-date-trigger aria-haspopup="dialog" aria-expanded="false">
             <small>Event date</small>
-            <span class="cf-field-value"><span data-cf-date-value class="is-placeholder">Choose a date</span>${ico('chevron')}</span>
+            <span class="cf-field-value"><span data-cf-date-value class="is-placeholder">Choose a date</span>${ico("chevron")}</span>
           </button>
           <button class="cf-field" type="button" data-cf-guests-trigger aria-haspopup="dialog" aria-expanded="false">
             <small>Guests</small>
-            <span class="cf-field-value"><span data-cf-guests-value class="is-placeholder">Any group size</span>${ico('chevron')}</span>
+            <span class="cf-field-value"><span data-cf-guests-value class="is-placeholder">Any group size</span>${ico("chevron")}</span>
           </button>
-          <button class="cf-orb" type="button" data-cf-search aria-label="Search packages">${ico('search')}<span class="cf-orb-label">Search</span></button>
+          <button class="cf-orb" type="button" data-cf-search aria-label="Search packages">${ico("search")}<span class="cf-orb-label">Search</span></button>
         </div>
       </section>
-
-      <div class="cf-cat-band">
-        <div class="cf-wrap">
-          <div class="cf-cats" role="group" aria-label="Browse by occasion">
-            ${categoryPills.map(([label, icon, href]) => `<a class="cf-cat" href="${href}">${ico(icon)}${label}</a>`).join('')}
-          </div>
-        </div>
-      </div>
-
       <section class="cf-band" id="services" aria-labelledby="cf-services-title">
         <div class="cf-wrap">
           <div class="cf-head">
-            <h2 id="cf-services-title">Good food is <em>the start of it all.</em></h2>
-            <p>Choose the kind of gathering you’re planning and let’s make the menu feel just right.</p>
+            <h2 id="cf-services-title">Good food is the start of it all</h2>
+            <p>Choose the kind of gathering you're planning.</p>
           </div>
           <div class="cf-svc-grid">
             <a class="cf-svc" href="/booking">
-              <span class="cf-svc-ico">${ico('cloche')}</span>
-              <h3>Event catering</h3>
-              <p>Build a menu around your celebration, your guests, and your occasion.</p>
-              <span class="cf-svc-link">Plan a menu ${ico('arrow')}</span>
+              <img src="${heroSlides[0].image}" alt="" loading="lazy">
+              <div><h3>Event catering</h3><p>Build a menu around your celebration and guests.</p><span class="cf-svc-link">Plan a menu ${ico("arrow")}</span></div>
             </a>
             <a class="cf-svc" href="#packages">
-              <span class="cf-svc-ico">${ico('tray')}</span>
-              <h3>Food packages</h3>
-              <p>Start with a prepared package, then customize it with dishes you love.</p>
-              <span class="cf-svc-link">View packages ${ico('arrow')}</span>
+              <img src="${heroSlides[1].image}" alt="" loading="lazy">
+              <div><h3>Food packages</h3><p>Start with a prepared package, then make it yours.</p><span class="cf-svc-link">View packages ${ico("arrow")}</span></div>
             </a>
             <a class="cf-svc" href="/track-booking">
-              <span class="cf-svc-ico">${ico('calendar')}</span>
-              <h3>Booking updates</h3>
-              <p>Keep track of your request from submission through confirmation.</p>
-              <span class="cf-svc-link">Track a booking ${ico('arrow')}</span>
+              <img src="${heroSlides[3].image}" alt="" loading="lazy">
+              <div><h3>Booking updates</h3><p>Follow your request from submission to confirmation.</p><span class="cf-svc-link">Track a booking ${ico("arrow")}</span></div>
             </a>
           </div>
         </div>
       </section>
-
       <section class="cf-band cf-band-white" id="packages" aria-labelledby="cf-packages-title">
         <div class="cf-wrap">
           <div class="cf-head cf-head-row">
-            <div>
-              <h2 id="cf-packages-title">A package for every <em>kind of celebration.</em></h2>
-            </div>
-            <a class="cf-btn cf-btn-outline" href="/packages">See all packages ${ico('arrow')}</a>
+            <div><h2 id="cf-packages-title">A package for every celebration</h2></div>
+            <a class="cf-btn cf-btn-outline" href="/packages">See all packages ${ico("arrow")}</a>
           </div>
-          <div id="cf-package-list" class="cf-pkg-grid"><p class="cf-loading">Loading available packages…</p></div>
+          <p class="cf-pkg-sub">Compare inclusions, then make the menu your own.</p>
+          <div id="cf-package-list" class="cf-pkg-grid">${skeleton('cards')}</div>
         </div>
       </section>
-
-      <section class="cf-band cf-band-dark" aria-labelledby="cf-feature-title">
-        <div class="cf-wrap cf-feature">
-          <div class="cf-feature-img">
-            <img src="https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=82" alt="Chicken adobo with rice and vegetables" loading="lazy">
-          </div>
-          <div>
-            <h2 id="cf-feature-title">Cooking that tastes like <em>someone’s home.</em></h2>
-            <p class="cf-feature-lede">Every menu is cooked for the day it’s served, not days ahead.</p>
-            <ul class="cf-feature-list">
-              <li><span class="cf-tick">${ico('check')}</span><span><b>Freshly cooked on the day</b>Menus are prepared for your serving window.</span></li>
-              <li><span class="cf-tick">${ico('check')}</span><span><b>Portioned for your guest count</b>Tell us the headcount and we’ll shape the trays around it.</span></li>
-              <li><span class="cf-tick">${ico('check')}</span><span><b>One team, start to finish</b>The people who cook your food also set it up.</span></li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section class="cf-band" aria-labelledby="cf-how-title">
-        <div class="cf-wrap">
-          <div class="cf-head cf-head-center">
-            <h2 id="cf-how-title">Three steps to <em>a full table.</em></h2>
-          </div>
-          <ol class="cf-steps">
-            <li><span class="cf-step-num">01</span><h3>Choose a package</h3><p>Start from a set menu collection, then customize the dishes inside it.</p></li>
-            <li><span class="cf-step-num">02</span><h3>Tell us about the event</h3><p>Date, headcount, venue and any special requests — we read every note.</p></li>
-            <li><span class="cf-step-num">03</span><h3>We confirm the details</h3><p>Send the request and track it from submitted through confirmed.</p></li>
-          </ol>
-        </div>
-      </section>
-
-      <section class="cf-band cf-band-white" id="contact" aria-labelledby="cf-cta-title">
+      <section class="cf-band" id="contact" aria-labelledby="cf-cta-title">
         <div class="cf-wrap">
           <div class="cf-cta">
-            <h2 id="cf-cta-title">Let’s put something delicious together.</h2>
-            <p>Start with a package or send us the details of your next gathering.</p>
-            <div class="cf-cta-actions">
-              <a class="cf-btn cf-btn-maroon" href="/booking">Book an event</a>
-            </div>
+            <h2 id="cf-cta-title">Handa na ba tayo?</h2>
+            <p>Tell us your date, your guests, and your favorites — we'll take care of the rest.</p>
+            <div class="cf-cta-actions"><a class="cf-btn cf-btn-maroon" href="/booking">Book an event</a></div>
           </div>
         </div>
       </section>
     </main>
-
     <footer class="cf-foot">
       <div class="cf-wrap">
         <div class="cf-foot-grid">
@@ -268,14 +212,11 @@ function markup() {
             <a href="/login">Sign in</a>
           </nav>
         </div>
-        <div class="cf-foot-bottom">
-          <span>© ${new Date().getFullYear()} JMFoodies. All rights reserved.</span>
-        </div>
+        <div class="cf-foot-bottom"><span>© ${new Date().getFullYear()} JMFoodies. All rights reserved.</span></div>
       </div>
     </footer>
   </div>`;
 }
-
 function wireNav() {
   const nav = document.querySelector('[data-cf-nav]');
   const toggle = nav?.querySelector('.cf-menu-toggle');
@@ -297,6 +238,7 @@ function wireNav() {
 }
 
 function wireSlider() {
+  const slides = heroSlides.slice(0, 4);
   const slider = document.querySelector('[data-cf-slider]');
   if (!slider) return;
   const track = slider.querySelector('.cf-slide-track');
@@ -304,17 +246,17 @@ function wireSlider() {
   const caption = slider.querySelector('[data-cf-caption]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  track.innerHTML = heroSlides.map((slide, index) => `<figure class="cf-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}">
+  track.innerHTML = slides.map((slide, index) => `<figure class="cf-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}">
     <img src="${slide.image}" alt="${esc(slide.alt)}" loading="${index === 0 ? 'eager' : 'lazy'}" decoding="async">
   </figure>`).join('');
 
-  dots.innerHTML = heroSlides.map((slide, index) => `<button type="button" class="cf-dot${index === 0 ? ' is-active' : ''}" data-slide-to="${index}" aria-label="Show ${esc(slide.title)}" aria-pressed="${index === 0}"></button>`).join('');
+  dots.innerHTML = slides.map((slide, index) => `<button type="button" class="cf-dot${index === 0 ? ' is-active' : ''}" data-slide-to="${index}" aria-label="Show ${esc(slide.title)}" aria-pressed="${index === 0}"></button>`).join('');
 
   let active = 0;
   let timer;
 
   const show = index => {
-    const next = (index + heroSlides.length) % heroSlides.length;
+    const next = (index + slides.length) % slides.length;
     if (next === active) return;
     track.querySelectorAll('.cf-slide').forEach((slide, slideIndex) => slide.classList.toggle('is-active', slideIndex === next));
     dots.querySelectorAll('.cf-dot').forEach((dot, dotIndex) => {
@@ -322,7 +264,7 @@ function wireSlider() {
       dot.classList.toggle('is-active', isActive);
       dot.setAttribute('aria-pressed', String(isActive));
     });
-    if (caption) caption.textContent = heroSlides[next].title;
+    if (caption) caption.textContent = slides[next].title;
     active = next;
   };
 

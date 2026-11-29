@@ -3,6 +3,7 @@ import { supabase, isConfigured } from './supabase.js';
 import { logoMark } from './brand.js';
 import { enhanceSelects } from './ui-select.js';
 import { renderHomePage } from './home-page.js';
+import { skeleton } from './skeleton.js';
 
 const app = document.querySelector('#app');
 let path = location.pathname;
@@ -93,8 +94,12 @@ function renderFrame(content, { admin = false, user = null } = {}) {
 }
 
 const shell = async content => {
-  const user = await getUser();
-  renderFrame(content, { user, admin: false });
+  // Show the page's shaped skeleton immediately, before auth/profile resolves.
+  const userPromise = getUser();
+  renderFrame(content, { user: null, admin: false });
+  const user = await userPromise;
+  const mounted = document.querySelector('.shellmain')?.innerHTML || content;
+  renderFrame(mounted, { user, admin: false });
 
   // Live customer notification counter
   if(user?.role === 'customer'){
@@ -158,7 +163,7 @@ function clearUserCache(){ cachedUser = null; cachedUserAt = 0; if(notificationC
 async function requireAdmin(){ if(!needDb())return false; const user=await getUser(); if(!user){location.href='/login';return false;} if(user.role!=='admin'){shell('<section class="panel"><h1>Administrator access required</h1><p>This account is not authorized to access the dashboard.</p><a href="/login">Sign in with an administrator account</a></section>');return false;} return true; }
 function navCard(p){return `<article class="package">${p.image_url?`<div class="package-art"><img src="${esc(p.image_url)}" alt=""></div>`:''}<div class="pad"><p class="muted tiny">${p.minimum_guests?`${esc(p.minimum_guests)} guest minimum`:'Menu collection'}</p><h3>${esc(p.name)}</h3><p class="muted">${esc(p.description||'A thoughtfully prepared menu for your event.')}</p><div class="price">${money(p.price_per_person)} <small>/ person</small></div><a class="btn outline" href="/booking?package=${p.id}">Customize package</a></div></article>`;}
 async function home(){ await renderHomePage(); }
-async function packagesPage(){await shell(`<section class="pagehead"><h1>Our catering packages</h1><p>Compare inclusions, then customize the menu around your event.</p></section><div id="packages" class="cards"><p>Loading…</p></div>`);if(!needDb())return;const {data,error}=await supabase.from('packages').select('*').eq('is_active',true).order('sort_order');document.querySelector('#packages').innerHTML=error?'<p>Unable to load packages.</p>':data?.length?data.map(navCard).join(''):'<p>No active packages are available yet.</p>';}
+async function packagesPage(){await shell(`<section class="pagehead"><h1>Our catering packages</h1><p>Compare inclusions, then customize the menu around your event.</p></section><div id="packages" class="cards">${skeleton('cards')}</div>`);if(!needDb())return;const {data,error}=await supabase.from('packages').select('*').eq('is_active',true).order('sort_order');document.querySelector('#packages').innerHTML=error?'<p>Unable to load packages.</p>':data?.length?data.map(navCard).join(''):'<p>No active packages are available yet.</p>';}
 const loginSlides = [
   ['Adobo Feast', 'Filipino chicken adobo with rice and vegetables', 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=1920&q=88'],
   ['Pancit Palabok', 'A generous plate of Filipino noodles with shrimp', 'https://images.unsplash.com/photo-1559314809-0d155014e29e?auto=format&fit=crop&w=1920&q=88'],
@@ -225,7 +230,7 @@ async function registerPage(){
 }
 let currentPackage=null, categories=[], foodItems=[], selections=new Set(), mode='suggested';
 async function bookingPage(){
-await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><span>01</span><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices">Loading packages…</div><div class="step"><span>02</span><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active">Suggested menu</button><button data-mode="custom">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">Choose a package to begin.</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<input name="event_date" type="date" required min="${new Date().toISOString().slice(0,10)}"></label><label>Event time<input name="event_time" type="time" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
+await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><span>01</span><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices">${skeleton('cards')}</div><div class="step"><span>02</span><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active">Suggested menu</button><button data-mode="custom">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">${skeleton('summary')}</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<input name="event_date" type="date" required min="${new Date().toISOString().slice(0,10)}"></label><label>Event time<input name="event_time" type="time" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
  if(!needDb())return;
  const [{data:pkgs,error},{data:cats},{data:foods}] = await Promise.all([supabase.from('packages').select('*').eq('is_active',true).order('sort_order'),supabase.from('food_categories').select('*').order('sort_order'),supabase.from('food_items').select('*, food_categories(name)').eq('is_available',true).order('name')]);
  if(error){notify('Could not load packages: '+error.message,true);return;} categories=cats||[];foodItems=foods||[];
@@ -395,7 +400,7 @@ async function trackPage(){
       .get('ref').trim();
 
     const area = document.querySelector('#trackresult');
-    area.innerHTML = '<p>Loading booking details...</p>';
+    area.innerHTML = skeleton('panel');
 
     const {data, error} = await supabase
       .from('bookings')
@@ -668,7 +673,7 @@ area.innerHTML = `
     </p>
 
     <div id="cancellationSection">
-      <p class="tiny muted">Loading cancellation request status...</p>
+      <span class="sk-line" style="width:60%;height:10px"></span>
     </div>
 
   </div>
@@ -836,15 +841,13 @@ async function accountPage(){
       <p>Manage your profile and keep track of your celebrations.</p>
     </section>
 
-    <section class="stats" id="accountStats">
-      <div class="stat">Loading bookings...</div>
-    </section>
+    <section class="stats" id="accountStats">${skeleton('stats')}</section>
 
     <section class="panel">
       <div class="sectionhead">
         <h2>Profile information</h2>
       </div>
-      <div id="accountProfile">Loading profile...</div>
+      <div id="accountProfile">${skeleton('panel')}</div>
     </section>
 
     <section class="panel">
@@ -852,7 +855,7 @@ async function accountPage(){
         <h2>Recent bookings</h2>
         <a href="/my-bookings">View all bookings</a>
       </div>
-      <div id="recentBookings">Loading bookings...</div>
+      <div id="recentBookings">${skeleton('rows')}</div>
     </section>
   `);
 
@@ -1021,7 +1024,7 @@ async function myBookingsPage(){
         <h2>Booking history</h2>
         <a class="btn" href="/booking">Book an event</a>
       </div>
-      <div id="myBookingList">Loading your bookings...</div>
+      <div id="myBookingList">${skeleton('rows')}</div>
     </section>
   `);
 
@@ -1154,7 +1157,7 @@ async function notificationsPage(){
           Mark all as read
         </button>
       </div>
-      <div id="notificationList">Loading notifications...</div>
+      <div id="notificationList">${skeleton('rows')}</div>
     </section>
   `);
 
@@ -1235,7 +1238,7 @@ async function notificationsPage(){
   await loadNotifications();
 }
 
-async function adminDashboard(){if(!await requireAdmin())return;adminShell(`<h1>Dashboard overview</h1><p class="muted">A live snapshot of your catering business.</p><div id="stats" class="stats"><div class="stat">Loading…</div></div><section class="panel"><div class="sectionhead"><h2>Upcoming reservations</h2><a href="/admin/bookings">Manage bookings</a></div><div id="upcoming">Loading…</div></section>`);const [{count:all},{count:pending},{count:approved},{count:customers},{data:up}] = await Promise.all([supabase.from('bookings').select('*',{count:'exact',head:true}),supabase.from('bookings').select('*',{count:'exact',head:true}).eq('status','pending'),supabase.from('bookings').select('*',{count:'exact',head:true}).in('status',['approved','confirmed']),supabase.from('profiles').select('*',{count:'exact',head:true}).eq('role','customer'),supabase.from('bookings').select('booking_reference,event_name,event_date,guest_count,status').gte('event_date',new Date().toISOString().slice(0,10)).order('event_date').limit(8)]);document.querySelector('#stats').innerHTML=[['Total bookings',all],['Pending review',pending],['Approved / confirmed',approved],['Customers',customers]].map(([a,b])=>`<div class="stat"><small>${a}</small><strong>${b??'—'}</strong></div>`).join('');document.querySelector('#upcoming').innerHTML=up?.length?table(up,['booking_reference','event_name','event_date','guest_count','status']):'<p class="muted">No upcoming events.</p>';}
+async function adminDashboard(){if(!await requireAdmin())return;adminShell(`<h1>Dashboard overview</h1><p class="muted">A live snapshot of your catering business.</p><div id="stats" class="stats">${skeleton('stats')}</div><section class="panel"><div class="sectionhead"><h2>Upcoming reservations</h2><a href="/admin/bookings">Manage bookings</a></div><div id="upcoming">${skeleton('table')}</div></section>`);const [{count:all},{count:pending},{count:approved},{count:customers},{data:up}] = await Promise.all([supabase.from('bookings').select('*',{count:'exact',head:true}),supabase.from('bookings').select('*',{count:'exact',head:true}).eq('status','pending'),supabase.from('bookings').select('*',{count:'exact',head:true}).in('status',['approved','confirmed']),supabase.from('profiles').select('*',{count:'exact',head:true}).eq('role','customer'),supabase.from('bookings').select('booking_reference,event_name,event_date,guest_count,status').gte('event_date',new Date().toISOString().slice(0,10)).order('event_date').limit(8)]);document.querySelector('#stats').innerHTML=[['Total bookings',all],['Pending review',pending],['Approved / confirmed',approved],['Customers',customers]].map(([a,b])=>`<div class="stat"><small>${a}</small><strong>${b??'—'}</strong></div>`).join('');document.querySelector('#upcoming').innerHTML=up?.length?table(up,['booking_reference','event_name','event_date','guest_count','status']):'<p class="muted">No upcoming events.</p>';}
 
 
 async function adminCancellationRequests() {
@@ -1248,7 +1251,7 @@ async function adminCancellationRequests() {
     </p>
 
     <div id="cancellationStats" class="stats">
-      <div class="stat">Loading...</div>
+      ${skeleton('stats')}
     </div>
 
     <section class="panel">
@@ -1256,16 +1259,14 @@ async function adminCancellationRequests() {
         <h2>Incoming requests</h2>
       </div>
 
-      <div id="cancellationRequests">
-        Loading cancellation requests...
-      </div>
+      <div id="cancellationRequests">${skeleton('table')}</div>
     </section>
   `);
 
   async function loadRequests() {
     const container = document.querySelector('#cancellationRequests');
 
-    container.textContent = 'Loading requests...';
+    container.innerHTML = skeleton('table');
 
     const { data: requests, error } = await supabase
       .from('booking_cancellation_requests')
@@ -1516,7 +1517,7 @@ async function adminCancellationRequests() {
 
 
 function table(rows,cols){return `<div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${c.replaceAll('_',' ')}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-async function adminBookings(){if(!await requireAdmin())return;adminShell(`<h1>Booking management</h1><div class="toolbar"><input id="search" placeholder="Search reference, customer or event"><select id="filter"><option value="">All statuses</option>${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(x=>`<option>${x}</option>`).join('')}</select></div><div id="rows">Loading…</div>`);async function load(){let q=supabase.from('bookings').select('*').order('created_at',{ascending:false}).limit(150);const status=document.querySelector('#filter').value;if(status)q=q.eq('status',status);const rawTerm=document.querySelector('#search').value.trim();const quotedTerm=rawTerm.replace(/\\/g,'\\\\\\\\').replace(/"/g,'\\"').replace(/[%_]/g,'\\\\$&');/*PostgREST unescapes one level: LIKE literals need \\% and \\_, a literal backslash needs \\\\*/if(quotedTerm)q=q.or(`booking_reference.ilike."%${quotedTerm}%",full_name.ilike."%${quotedTerm}%",event_name.ilike."%${quotedTerm}%"`);const {data,error}=await q;document.querySelector('#rows').innerHTML=error?esc(error.message):`<div class="tablewrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Event</th><th>Date</th><th>Guests</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody>${(data||[]).map(b=>`<tr><td>${esc(b.booking_reference)}</td><td>${esc(b.full_name)}</td><td>${esc(b.event_name)}</td><td>${esc(b.event_date)}</td><td>${b.guest_count}</td><td>${money(b.estimated_total)}</td><td>${esc(b.status)}</td><td><select data-status="${b.id}">${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`;document.querySelectorAll('[data-status]').forEach(el=>el.addEventListener('change',async()=>{const {error}=await supabase.from('bookings').update({status:el.value}).eq('id',el.dataset.status);notify(error?.message||'Booking status updated.',!!error);if(!error)load();}));enhanceSelects(document);}
+async function adminBookings(){if(!await requireAdmin())return;adminShell(`<h1>Booking management</h1><div class="toolbar"><input id="search" placeholder="Search reference, customer or event"><select id="filter"><option value="">All statuses</option>${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(x=>`<option>${x}</option>`).join('')}</select></div><div id="rows">${skeleton('table')}</div>`);async function load(){let q=supabase.from('bookings').select('*').order('created_at',{ascending:false}).limit(150);const status=document.querySelector('#filter').value;if(status)q=q.eq('status',status);const rawTerm=document.querySelector('#search').value.trim();const quotedTerm=rawTerm.replace(/\\/g,'\\\\\\\\').replace(/"/g,'\\"').replace(/[%_]/g,'\\\\$&');/*PostgREST unescapes one level: LIKE literals need \\% and \\_, a literal backslash needs \\\\*/if(quotedTerm)q=q.or(`booking_reference.ilike."%${quotedTerm}%",full_name.ilike."%${quotedTerm}%",event_name.ilike."%${quotedTerm}%"`);const {data,error}=await q;document.querySelector('#rows').innerHTML=error?esc(error.message):`<div class="tablewrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Event</th><th>Date</th><th>Guests</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody>${(data||[]).map(b=>`<tr><td>${esc(b.booking_reference)}</td><td>${esc(b.full_name)}</td><td>${esc(b.event_name)}</td><td>${esc(b.event_date)}</td><td>${b.guest_count}</td><td>${money(b.estimated_total)}</td><td>${esc(b.status)}</td><td><select data-status="${b.id}">${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`;document.querySelectorAll('[data-status]').forEach(el=>el.addEventListener('change',async()=>{const {error}=await supabase.from('bookings').update({status:el.value}).eq('id',el.dataset.status);notify(error?.message||'Booking status updated.',!!error);if(!error)load();}));enhanceSelects(document);}
 document.querySelector('#filter').addEventListener('change',load);document.querySelector('#search').addEventListener('input',()=>{clearTimeout(window._searchTimer);window._searchTimer=setTimeout(load,300)});load();}
 
 async function adminPackages() {
@@ -1554,7 +1555,7 @@ async function adminPackages() {
 
     <h2>Existing packages</h2>
     <p class="muted">Edit package details, prices, and dish selection limits.</p>
-    <div id="pkglist">Loading packages...</div>
+    <div id="pkglist">${skeleton('cards')}</div>
   `);
 
   const { data: categories, error: categoryError } =
@@ -1840,7 +1841,7 @@ async function adminFood() {
     <h2>Existing menu items</h2>
     <p class="muted">Edit dishes, categories, additional charges, and availability.</p>
 
-    <div id="foodlist">Loading menu...</div>
+    <div id="foodlist">${skeleton('rows')}</div>
   `);
 
   const { data: cats, error: catError } = await supabase
@@ -2041,8 +2042,8 @@ async function adminFood() {
 
   await loadFood();
 }
-async function adminReports(){if(!await requireAdmin())return;adminShell(`<h1>Reports</h1><section class="panel"><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label><button id="run" class="btn">Generate report</button><button id="csv" class="btn outline">Export CSV</button><div id="report"></div></section>`);let rows=[];async function load(){let q=supabase.from('bookings').select('booking_reference,event_name,event_date,guest_count,status,estimated_total').order('event_date');if(document.querySelector('#from').value)q=q.gte('event_date',document.querySelector('#from').value);if(document.querySelector('#to').value)q=q.lte('event_date',document.querySelector('#to').value);const {data,error}=await q;rows=data||[];document.querySelector('#report').innerHTML=error?esc(error.message):`<h2>${rows.length} bookings · ${money(rows.reduce((s,r)=>s+Number(r.estimated_total||0),0))} estimated value</h2>${table(rows,['booking_reference','event_name','event_date','guest_count','status','estimated_total'])}`;}document.querySelector('#run').onclick=load;document.querySelector('#csv').onclick=()=>{const cols=['booking_reference','event_name','event_date','guest_count','status','estimated_total'];const csv=[cols.join(','),...rows.map(r=>cols.map(c=>JSON.stringify(r[c]??'')).join(','))].join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='jmfoodies-bookings.csv';a.click();URL.revokeObjectURL(a.href);};load();}
-async function adminSettings(){if(!await requireAdmin())return;adminShell(`<h1>Business settings</h1><section class="panel"><p class="muted">Stored in <code>business_settings</code>. Adjust these to match real capacity; the booking system reads them when validating new requests.</p><form id="settingsform" class="formgrid"><label>Maximum bookings per day<input type="number" name="max_bookings_per_day" min="1" step="1" required></label><label>Minimum notice (days)<input type="number" name="minimum_notice_days" min="1" step="1" required></label><label>Cancellation window (hours)<input type="number" name="cancellation_window_hours" min="0" step="1" required></label><label>Contact phone<input type="tel" name="contact_phone"></label><label>Contact email<input type="email" name="contact_email"></label><label>Contact address<textarea name="contact_address" rows="2"></textarea></label><button class="btn" type="submit">Save settings</button></form><p id="settingsmsg" class="muted"></p></section>`);const keys=['max_bookings_per_day','minimum_notice_days','cancellation_window_hours','contact_phone','contact_email','contact_address'];const defaults={max_bookings_per_day:2,minimum_notice_days:3,cancellation_window_hours:24,contact_phone:'',contact_email:'',contact_address:''};const {data}=await supabase.from('business_settings').select('value').eq('key','app_settings').maybeSingle();const cur=Object.assign({},defaults,data?.value||{});keys.forEach(k=>{const el=document.querySelector(`[name="${k}"]`);if(el)el.value=cur[k]??defaults[k];});document.querySelector('#settingsform').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const value={};keys.forEach(k=>{const v=f.get(k);value[k]=/^\d+$/.test(v)?Number(v):v;});const {error}=await supabase.from('business_settings').upsert({key:'app_settings',value,updated_at:new Date().toISOString()},{onConflict:'key'});const msg=document.querySelector('#settingsmsg');msg.textContent=error?error.message:'Settings saved.';msg.style.color=error?'var(--danger,#c00)':'';});}async function adminAvailability(){if(!await requireAdmin())return;adminShell(`<h1>Availability & blocked dates</h1><section class="panel"><p class="muted">Block a date (or a time range) so the booking system stops accepting events on it. Used when the team is at capacity or unavailable.</p><form id="availform" class="formgrid"><label>Date<input type="date" name="event_date" required></label><label>Start (optional)<input type="time" name="start_time"></label><label>End (optional)<input type="time" name="end_time"></label><label>Note<input type="text" name="note" placeholder="e.g. Fully booked, holiday"></label><label class="checkline"><input type="checkbox" name="is_blocked" checked> Blocked</label><button class="btn" type="submit">Add block</button></form></section><section class="panel"><h2>Blocked dates</h2><div id="availrows">Loading…</div></section>`);async function load(){const {data,error}=await supabase.from('availability').select('*').order('event_date').order('start_time');document.querySelector('#availrows').innerHTML=error?esc(error.message):(!data?.length?'<p class="muted">No blocked dates yet.</p>':`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Start</th><th>End</th><th>Blocked</th><th>Note</th><th></th></tr></thead><tbody>${data.map(r=>`<tr><td>${esc(r.event_date)}</td><td>${esc(r.start_time||'—')}</td><td>${esc(r.end_time||'—')}</td><td>${r.is_blocked?'Yes':'No'}</td><td>${esc(r.note||'')}</td><td><button class="btn outline" data-del="${r.id}">Remove</button></td></tr>`).join('')}</tbody></table></div>`);document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{const {error}=await supabase.from('availability').delete().eq('id',b.dataset.del);notify(error?.message||'Block removed.',!!error);if(!error)load();}));}document.querySelector('#availform').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const row={event_date:f.get('event_date'),start_time:f.get('start_time')||null,end_time:f.get('end_time')||null,note:f.get('note')||null,is_blocked:f.get('is_blocked')==='on'};const {error}=await supabase.from('availability').insert(row);notify(error?.message||'Block added.',!!error);if(!error){e.target.reset();e.target.querySelector('[name=is_blocked]').checked=true;load();}});load();}
+async function adminReports(){if(!await requireAdmin())return;adminShell(`<h1>Reports</h1><section class="panel"><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label><button id="run" class="btn">Generate report</button><button id="csv" class="btn outline">Export CSV</button><div id="report">${skeleton('table')}</div></section>`);let rows=[];async function load(){let q=supabase.from('bookings').select('booking_reference,event_name,event_date,guest_count,status,estimated_total').order('event_date');if(document.querySelector('#from').value)q=q.gte('event_date',document.querySelector('#from').value);if(document.querySelector('#to').value)q=q.lte('event_date',document.querySelector('#to').value);const {data,error}=await q;rows=data||[];document.querySelector('#report').innerHTML=error?esc(error.message):`<h2>${rows.length} bookings · ${money(rows.reduce((s,r)=>s+Number(r.estimated_total||0),0))} estimated value</h2>${table(rows,['booking_reference','event_name','event_date','guest_count','status','estimated_total'])}`;}document.querySelector('#run').onclick=load;document.querySelector('#csv').onclick=()=>{const cols=['booking_reference','event_name','event_date','guest_count','status','estimated_total'];const csv=[cols.join(','),...rows.map(r=>cols.map(c=>JSON.stringify(r[c]??'')).join(','))].join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='jmfoodies-bookings.csv';a.click();URL.revokeObjectURL(a.href);};load();}
+async function adminSettings(){if(!await requireAdmin())return;adminShell(`<h1>Business settings</h1><section class="panel"><p class="muted">Stored in <code>business_settings</code>. Adjust these to match real capacity; the booking system reads them when validating new requests.</p><form id="settingsform" class="formgrid"><label>Maximum bookings per day<input type="number" name="max_bookings_per_day" min="1" step="1" required></label><label>Minimum notice (days)<input type="number" name="minimum_notice_days" min="1" step="1" required></label><label>Cancellation window (hours)<input type="number" name="cancellation_window_hours" min="0" step="1" required></label><label>Contact phone<input type="tel" name="contact_phone"></label><label>Contact email<input type="email" name="contact_email"></label><label>Contact address<textarea name="contact_address" rows="2"></textarea></label><button class="btn" type="submit">Save settings</button></form><p id="settingsmsg" class="muted"></p></section>`);const keys=['max_bookings_per_day','minimum_notice_days','cancellation_window_hours','contact_phone','contact_email','contact_address'];const defaults={max_bookings_per_day:2,minimum_notice_days:3,cancellation_window_hours:24,contact_phone:'',contact_email:'',contact_address:''};const {data}=await supabase.from('business_settings').select('value').eq('key','app_settings').maybeSingle();const cur=Object.assign({},defaults,data?.value||{});keys.forEach(k=>{const el=document.querySelector(`[name="${k}"]`);if(el)el.value=cur[k]??defaults[k];});document.querySelector('#settingsform').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const value={};keys.forEach(k=>{const v=f.get(k);value[k]=/^\d+$/.test(v)?Number(v):v;});const {error}=await supabase.from('business_settings').upsert({key:'app_settings',value,updated_at:new Date().toISOString()},{onConflict:'key'});const msg=document.querySelector('#settingsmsg');msg.textContent=error?error.message:'Settings saved.';msg.style.color=error?'var(--danger,#c00)':'';});}async function adminAvailability(){if(!await requireAdmin())return;adminShell(`<h1>Availability & blocked dates</h1><section class="panel"><p class="muted">Block a date (or a time range) so the booking system stops accepting events on it. Used when the team is at capacity or unavailable.</p><form id="availform" class="formgrid"><label>Date<input type="date" name="event_date" required></label><label>Start (optional)<input type="time" name="start_time"></label><label>End (optional)<input type="time" name="end_time"></label><label>Note<input type="text" name="note" placeholder="e.g. Fully booked, holiday"></label><label class="checkline"><input type="checkbox" name="is_blocked" checked> Blocked</label><button class="btn" type="submit">Add block</button></form></section><section class="panel"><h2>Blocked dates</h2><div id="availrows">${skeleton('table')}</div></section>`);async function load(){const {data,error}=await supabase.from('availability').select('*').order('event_date').order('start_time');document.querySelector('#availrows').innerHTML=error?esc(error.message):(!data?.length?'<p class="muted">No blocked dates yet.</p>':`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Start</th><th>End</th><th>Blocked</th><th>Note</th><th></th></tr></thead><tbody>${data.map(r=>`<tr><td>${esc(r.event_date)}</td><td>${esc(r.start_time||'—')}</td><td>${esc(r.end_time||'—')}</td><td>${r.is_blocked?'Yes':'No'}</td><td>${esc(r.note||'')}</td><td><button class="btn outline" data-del="${r.id}">Remove</button></td></tr>`).join('')}</tbody></table></div>`);document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{const {error}=await supabase.from('availability').delete().eq('id',b.dataset.del);notify(error?.message||'Block removed.',!!error);if(!error)load();}));}document.querySelector('#availform').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const row={event_date:f.get('event_date'),start_time:f.get('start_time')||null,end_time:f.get('end_time')||null,note:f.get('note')||null,is_blocked:f.get('is_blocked')==='on'};const {error}=await supabase.from('availability').insert(row);notify(error?.message||'Block added.',!!error);if(!error){e.target.reset();e.target.querySelector('[name=is_blocked]').checked=true;load();}});load();}
 
 async function doRender(){
   path = location.pathname;
