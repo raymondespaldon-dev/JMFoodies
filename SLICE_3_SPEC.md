@@ -513,3 +513,14 @@ The following ambiguities exist in the checked-in sources and **must not** be gu
 5. **OD-5 — Capacity Concurrency Locking:**
    - `create_booking` (`05_booking_rpc.sql:319-336`) checks `max_bookings_per_day` and exact-time collisions without a transaction lock, allowing concurrent requests to race past the cap.
    - *Decision needed:* Confirm use of `pg_advisory_xact_lock(hashtext('booking_date:' || v_event_date::text))` inside `create_booking` (and whether `check_booking_constraints()` should also enforce `max_bookings_per_day`).
+
+
+### Owner decisions (signed off 2026-11-29)
+
+The owner resolved OD-1..OD-5 as `1A 2B 3A 4A 5A`. These choices are authoritative and supersede the "Decision needed" questions above. See ADR 0003 for rationale.
+
+- **OD-1 = A:** retain all seven statuses and document the allowed transitions; no status collapse or data migration.
+- **OD-2 = B:** a `BEFORE UPDATE OF status` trigger on `bookings` enforces reasons for transitions into `cancelled`/`rejected`; ordinary approvals need no reason; error code `P0031`; no history row on a rejected transition; do not change the `status` UPDATE grant from `06_price_guard.sql`.
+- **OD-3 = A:** `minimum_notice_days` is read from `app_settings` with fallback `3`; `today` is evaluated as `(now() at time zone 'Asia/Manila')::date`.
+- **OD-4 = A:** `cancellation_window_hours` only flags late requests for admin discretion; it does not block submission and is not measured from `bookings.created_at`.
+- **OD-5 = A:** `create_booking` takes `pg_advisory_xact_lock(hashtext('booking_date:' || v_event_date::text))` before capacity checking; `check_booking_constraints()` also enforces `max_bookings_per_day`.
