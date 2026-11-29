@@ -2,3 +2,13 @@ node_modules/
 dist/
 .env
 .DS_Store
+.agents/
+.claude/
+.impeccable/
+.orca/
+design-previews/
+button-designs-preview.html
+button-previews.html
+HANDOFF_UI_ORCHESTRATION.md
+scripts/login-ui-test.mjs
+skills-lock.json
