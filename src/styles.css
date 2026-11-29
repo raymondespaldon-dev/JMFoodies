@@ -4020,52 +4020,56 @@ body:has(.cf-home) #app {
 
 /* â”€â”€ CTA â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .cf-cta {
-    padding: clamp(36px, 5vw, 56px);
-    border: 1px solid rgba(203, 162, 88, .35);
-    border-radius: 12px;
-    background: var(--cf-gold-pale);
-    text-align: center;
+    padding: 48px 0 8px;
+    border-top: 1px solid #ebebeb;
 }
 
 .cf-cta h2 {
-    font-family: var(--cf-serif);
-    font-size: clamp(26px, 3.2vw, 38px);
-    font-weight: 500;
+    font-family: var(--cf-sans);
+    font-size: 32px;
+    font-weight: 600;
     line-height: 1.15;
-    color: var(--cf-maroon);
-}
-
-.cf-cta h2 em {
-    font-style: italic;
-    color: #b08434;
+    letter-spacing: -.64px;
+    color: #171717;
 }
 
 .cf-cta p {
-    max-width: 48ch;
-    margin: 14px auto 0;
-    font-size: 16px;
-    color: var(--cf-ink-soft);
+    max-width: 52ch;
+    margin: 12px 0 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #4d4d4d;
 }
 
 .cf-cta-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px;
-    margin-top: 28px;
+    margin-top: 24px;
+}
+
+.cf-cta .cf-btn-maroon {
+    background: #171717;
+    border-color: #171717;
+    color: #fff;
+    border-radius: 6px;
+}
+
+.cf-cta .cf-btn-maroon:hover {
+    background: #000;
+    border-color: #000;
 }
 
 /* â”€â”€ Footer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .cf-foot {
-    padding: 56px 0 40px;
-    background: var(--cf-maroon-deep);
-    color: rgba(255, 255, 255, .7);
+    padding: 48px 0 32px;
+    background: #171717;
+    color: rgba(255, 255, 255, .78);
 }
 
 .cf-foot-grid {
-    display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr 1fr;
-    gap: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 40px;
 }
 
 .cf-foot .cf-brand {
@@ -4077,48 +4081,38 @@ body:has(.cf-home) #app {
 }
 
 .cf-foot .cf-brand small {
-    color: rgba(255, 255, 255, .55);
+    color: rgba(255, 255, 255, .78);
 }
 
 .cf-foot-blurb {
     margin-top: 16px;
-    max-width: 32ch;
+    max-width: 44ch;
     font-size: 13.5px;
     line-height: 1.65;
 }
 
-.cf-foot h4 {
-    margin: 0 0 16px;
-    font-family: var(--cf-sans);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .18em;
-    text-transform: uppercase;
-    color: var(--cf-gold);
+.cf-foot-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 26px;
+    padding-top: 8px;
 }
 
-.cf-foot-grid > div > a {
-    display: block;
-    padding: 5px 0;
-    font-size: 14px;
-    color: rgba(255, 255, 255, .7);
-    transition: color .18s;
+.cf-foot-links a {
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, .78);
 }
 
-.cf-foot-grid > div > a:hover {
+.cf-foot-links a:hover {
     color: #fff;
 }
 
 .cf-foot-bottom {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 14px;
     margin-top: 40px;
     padding-top: 22px;
-    border-top: 1px solid rgba(255, 255, 255, .14);
+    border-top: 1px solid rgba(255, 255, 255, .2);
     font-size: 12.5px;
-    color: rgba(255, 255, 255, .5);
+    color: rgba(255, 255, 255, .78);
 }
 
 /* â”€â”€ Floating book button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
@@ -4539,10 +4533,6 @@ body:has(.cf-home) #app {
         grid-template-columns: 1fr;
     }
 
-    .cf-foot-grid {
-        grid-template-columns: 1fr 1fr;
-    }
-
     .cf-head-row {
         flex-direction: column;
         align-items: flex-start;
@@ -4632,10 +4622,6 @@ body:has(.cf-home) #app {
 
     .cf-round-next {
         right: -8px;
-    }
-
-    .cf-foot-grid {
-        grid-template-columns: 1fr;
     }
 
     .uc-dp-panel {
