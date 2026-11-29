@@ -765,9 +765,9 @@ h4 {
     }
 
     .app-shell.is-collapsed .sidebar-collapse {
-        width: 20px;
-        height: 20px;
-        margin-left: 0;
+        width: 32px;
+        height: 32px;
+        margin: 2px 0 0;
     }
 
     .app-shell.is-collapsed .sidebar-link,
