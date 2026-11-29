@@ -126,18 +126,24 @@ export function mountDatePicker(trigger, options = {}) {
     const today = new Date();
     const selected = parseISO(draft);
 
-    grid.innerHTML = cells().map(({ date, iso, outside }) => {
-      const classes = ['uc-dp-day'];
-      if (outside) classes.push('is-outside');
-      if (sameDay(date, today)) classes.push('is-today');
-      if (sameDay(date, selected)) classes.push('is-selected');
-      const label = date.toLocaleDateString('en-PH', {
-        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
-      });
-      return `<button type="button" class="${classes.join(' ')}" data-date="${iso}" role="gridcell"
-        aria-selected="${sameDay(date, selected)}" aria-label="${label}"
-        ${isDisabled(date) ? 'disabled' : ''} tabindex="-1">${date.getDate()}</button>`;
-    }).join('');
+    const allCells = cells();
+    const rows = [];
+    for (let i = 0; i < allCells.length; i += 7) {
+      const rowHtml = allCells.slice(i, i + 7).map(({ date, iso, outside }) => {
+        const classes = ['uc-dp-day'];
+        if (outside) classes.push('is-outside');
+        if (sameDay(date, today)) classes.push('is-today');
+        if (sameDay(date, selected)) classes.push('is-selected');
+        const label = date.toLocaleDateString('en-PH', {
+          weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+        });
+        return `<button type="button" class="${classes.join(' ')}" data-date="${iso}" role="gridcell"
+          aria-selected="${sameDay(date, selected)}" aria-label="${label}"
+          ${isDisabled(date) ? 'disabled' : ''} tabindex="-1">${date.getDate()}</button>`;
+      }).join('');
+      rows.push(`<div role="row">${rowHtml}</div>`);
+    }
+    grid.innerHTML = rows.join('');
 
     // Roving tabindex: one reachable cell, the one the keyboard is on.
     const buttons = [...grid.querySelectorAll('.uc-dp-day:not(:disabled)')];

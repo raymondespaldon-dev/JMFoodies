@@ -223,7 +223,6 @@ test.describe('known gaps — expected to fail until fixed', () => {
   });
 
   test('login: placeholder text meets 1.4.3 contrast', async ({ page }) => {
-    test.fail();
     // 1.4.3 Contrast (Minimum) AA — 4.5:1 for normal text.
     // src/styles.css:2681 sets the login placeholder to #9d928b on white,
     // which measures 3.04:1. (It is the only sample below threshold; the app
@@ -265,7 +264,6 @@ test.describe('known gaps — expected to fail until fixed', () => {
   });
 
   test('date picker grid uses rows, not orphaned gridcells', async ({ page }) => {
-    test.fail();
     // 1.3.1 Info and Relationships / ARIA required owned elements.
     // src/datepicker.js:107 declares role="grid" but :137 emits role="gridcell"
     // buttons directly, with no intervening role="row" (or "rowgroup").
