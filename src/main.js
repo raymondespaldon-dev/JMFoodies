@@ -1007,6 +1007,7 @@ async function myBookingsPage(){
             <th>Guests</th>
             <th>Estimated total</th>
             <th>Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -1022,6 +1023,7 @@ async function myBookingsPage(){
               <td>${esc(b.guest_count)}</td>
               <td>${money(b.estimated_total)}</td>
               <td><span class="status">${esc(b.status)}</span></td>
+              <td>${(b.status==='pending'||b.status==='under_review')?`<button class="btn outline" data-edit="${b.id}">Edit guests</button>`:''}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -1030,6 +1032,43 @@ async function myBookingsPage(){
 
     <p class="tiny muted">Showing up to 100 of your most recent bookings.</p>
   `;
+
+  area.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.edit;
+      const b = bookings.find(x => x.id === id);
+      if (!b) return;
+      const input = prompt('New guest count:', b.guest_count);
+      if (input === null) return;
+      const guests = Number(input);
+      if (!Number.isInteger(guests) || guests <= 0) {
+        notify('Guests must be a whole number greater than zero.', true);
+        return;
+      }
+      const { data: items } = await supabase
+        .from('booking_food_items')
+        .select('food_item_id')
+        .eq('booking_id', id);
+      const selected = (items || []).map(x => x.food_item_id);
+      const { data: full } = await supabase
+        .from('bookings')
+        .select('special_requests,special_food_request,menu_mode')
+        .eq('id', id)
+        .single();
+      const { error } = await supabase.rpc('update_booking', {
+        p_booking_id: id,
+        payload: {
+          guest_count: guests,
+          menu_mode: full?.menu_mode || 'custom',
+          selected_food_item_ids: selected,
+          special_requests: full?.special_requests || '',
+          special_food_request: full?.special_food_request || ''
+        }
+      });
+      notify(error?.message || 'Booking updated. It will be re-reviewed by our team.', !!error);
+      if (!error) myBookingsPage();
+    });
+  });
 }
 
 

@@ -33,6 +33,7 @@ create policy "admin manage services" on public.additional_services for all usin
 create policy "customer read own bookings" on public.bookings for select using(customer_id=auth.uid() or public.is_admin());
 create policy "customer create own booking" on public.bookings for insert with check(customer_id=auth.uid() and status='pending');
 create policy "admin update bookings" on public.bookings for update using(public.is_admin()) with check(public.is_admin());
+create policy "customer update own pending booking" on public.bookings for update using(customer_id=auth.uid() and status in ('pending','under_review')) with check(customer_id=auth.uid() and status in ('pending','under_review'));
 create policy "customer read own booking food" on public.booking_food_items for select using(exists(select 1 from public.bookings b where b.id=booking_id and (b.customer_id=auth.uid() or public.is_admin())));
 create policy "customer add own booking food" on public.booking_food_items for insert with check(exists(select 1 from public.bookings b where b.id=booking_id and b.customer_id=auth.uid() and b.status='pending'));
 create policy "admin manage booking food" on public.booking_food_items for all using(public.is_admin()) with check(public.is_admin());
