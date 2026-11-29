@@ -831,7 +831,8 @@ h4 {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    height: 64px;
+    /* Match the sidebar brand row so the divider and text baselines line up. */
+    height: 68px;
     padding: 0 28px;
     background: rgba(255, 255, 255, .94);
     -webkit-backdrop-filter: blur(10px);
@@ -881,7 +882,7 @@ h4 {
 }
 
 .topbar-title {
-    font: 600 15px var(--font-body);
+    font: 600 15px/1.2 var(--font-body);
     color: var(--brown-dark);
     text-transform: capitalize;
     white-space: nowrap;
