@@ -241,11 +241,10 @@ function markup() {
       <section class="cf-band cf-band-white" id="contact" aria-labelledby="cf-cta-title">
         <div class="cf-wrap">
           <div class="cf-cta">
-            <h2 id="cf-cta-title">Let’s put something <em>delicious together.</em></h2>
+            <h2 id="cf-cta-title">Let’s put something delicious together.</h2>
             <p>Start with a package or send us the details of your next gathering.</p>
             <div class="cf-cta-actions">
               <a class="cf-btn cf-btn-maroon" href="/booking">Book an event</a>
-              <a class="cf-btn cf-btn-outline" href="/register">Create an account</a>
             </div>
           </div>
         </div>
@@ -258,32 +257,19 @@ function markup() {
           <div>
             <a class="cf-brand cf-brand-foot" href="/index" aria-label="JMFoodies home">
               <span class="cf-brand-mark">${logoMark(46)}</span>
-              <span><b>JMFoodies</b><small>catering</small></span>
+              <span><b>JMFoodies</b><small>Catering</small></span>
             </a>
-            <p class="cf-foot-blurb">Thoughtfully prepared food for birthdays, reunions, and every gathering in between.</p>
+            <p class="cf-foot-blurb">Filipino catering for birthdays, reunions, and every celebration worth sharing.</p>
           </div>
-          <div>
-            <h4>Explore</h4>
-            <a href="#services">Services</a>
-            <a href="#packages">Packages</a>
-            <a href="/track-booking">Booking updates</a>
-          </div>
-          <div>
-            <h4>Booking</h4>
+          <nav class="cf-foot-links" aria-label="Footer links">
+            <a href="/packages">Packages</a>
             <a href="/booking">Book an event</a>
-            <a href="/packages">All packages</a>
-            <a href="/register">Create an account</a>
-          </div>
-          <div>
-            <h4>Account</h4>
+            <a href="/track-booking">Track a booking</a>
             <a href="/login">Sign in</a>
-            <a href="/my-bookings">My bookings</a>
-            <a href="/notifications">Notifications</a>
-          </div>
+          </nav>
         </div>
         <div class="cf-foot-bottom">
           <span>© ${new Date().getFullYear()} JMFoodies. All rights reserved.</span>
-          <span>Masarap na handa. Masayang salu-salo.</span>
         </div>
       </div>
     </footer>
