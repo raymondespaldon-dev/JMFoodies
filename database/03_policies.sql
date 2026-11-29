@@ -14,6 +14,13 @@ alter table public.booking_status_history enable row level security;
 alter table public.availability enable row level security;
 alter table public.business_settings enable row level security;
 
+-- P1-12 policy scope: package_categories, package_food_items, food_alternatives
+-- and availability used to be readable with `using(true)`, exposing inactive
+-- packages, inactive categories, unavailable dishes and the venue's blocked
+-- dates to every client. Each of those four policies now narrows to active /
+-- available rows and keeps an is_admin() bypass, so every change tightens and
+-- no `using(true)` remains. public.create_booking and public.update_booking are
+-- SECURITY DEFINER (table owner), so they bypass RLS and are unaffected.
 create policy "profiles read self or admin" on public.profiles for select using(id=auth.uid() or public.is_admin());
 create policy "profiles update self or admin" on public.profiles for update using(id=auth.uid() or public.is_admin()) with check(id=auth.uid() or public.is_admin());
 create policy "public read active packages" on public.packages for select using(is_active or public.is_admin());
@@ -22,11 +29,11 @@ create policy "public read active categories" on public.food_categories for sele
 create policy "admin manage categories" on public.food_categories for all using(public.is_admin()) with check(public.is_admin());
 create policy "public read available food" on public.food_items for select using(is_available or public.is_admin());
 create policy "admin manage food" on public.food_items for all using(public.is_admin()) with check(public.is_admin());
-create policy "public read package categories" on public.package_categories for select using(true);
+create policy "public read package categories" on public.package_categories for select using(public.is_admin() or exists(select 1 from public.packages p join public.food_categories c on c.id=package_categories.category_id where p.id=package_categories.package_id and p.is_active and c.is_active));
 create policy "admin manage package categories" on public.package_categories for all using(public.is_admin()) with check(public.is_admin());
-create policy "public read package foods" on public.package_food_items for select using(true);
+create policy "public read package foods" on public.package_food_items for select using(public.is_admin() or exists(select 1 from public.packages p join public.food_items f on f.id=package_food_items.food_item_id where p.id=package_food_items.package_id and p.is_active and f.is_available));
 create policy "admin manage package foods" on public.package_food_items for all using(public.is_admin()) with check(public.is_admin());
-create policy "public read alternatives" on public.food_alternatives for select using(true);
+create policy "public read alternatives" on public.food_alternatives for select using(public.is_admin() or exists(select 1 from public.food_items f join public.food_items a on a.id=food_alternatives.alternative_food_item_id where f.id=food_alternatives.food_item_id and f.is_available and a.is_available));
 create policy "admin manage alternatives" on public.food_alternatives for all using(public.is_admin()) with check(public.is_admin());
 create policy "public read active services" on public.additional_services for select using(is_active or public.is_admin());
 create policy "admin manage services" on public.additional_services for all using(public.is_admin()) with check(public.is_admin());
@@ -41,7 +48,7 @@ create policy "customer read own booking services" on public.booking_services fo
 create policy "customer add own booking services" on public.booking_services for insert with check(exists(select 1 from public.bookings b where b.id=booking_id and b.customer_id=auth.uid()));
 create policy "admin manage booking services" on public.booking_services for all using(public.is_admin()) with check(public.is_admin());
 create policy "customer read own status history" on public.booking_status_history for select using(exists(select 1 from public.bookings b where b.id=booking_id and (b.customer_id=auth.uid() or public.is_admin())));
-create policy "admin read availability" on public.availability for select using(true);
+create policy "admin read availability" on public.availability for select using(public.is_admin());
 create policy "admin manage availability" on public.availability for all using(public.is_admin()) with check(public.is_admin());
 create policy "public read public settings" on public.business_settings for select using(key in ('business_profile','public_contact','booking_rules'));
 create policy "admin manage settings" on public.business_settings for all using(public.is_admin()) with check(public.is_admin());
