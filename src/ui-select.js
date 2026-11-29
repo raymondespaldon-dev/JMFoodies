@@ -1,5 +1,4 @@
 // Custom dropdown (listbox) enhancement for native <select> elements.
-// STUB — the select worker replaces this file; keep the exported signatures.
 // Contract: .orca/specs/ui-contract.md §3
 
 export function enhanceSelects(root = document) {

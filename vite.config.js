@@ -6,5 +6,6 @@ export default defineConfig({ server: { port: 5173 }, build: { rollupOptions: { 
   adminPackages: 'admin/packages.html', adminFood: 'admin/food-management.html',
   adminReports: 'admin/reports.html', adminSettings: 'admin/settings.html',
   adminCancellations: 'admin/cancellation-requests.html',
+  adminAvailability: 'admin/availability.html',
   account: 'account.html', myBookings: 'my-bookings.html', notifications: 'notifications.html'
 }}}});

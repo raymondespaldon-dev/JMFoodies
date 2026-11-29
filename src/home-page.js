@@ -153,7 +153,7 @@ function markup() {
           </button>
           <button class="cf-field" type="button" data-cf-guests-trigger aria-haspopup="dialog" aria-expanded="false">
             <small>Guests</small>
-            <span class="cf-field-value"><span data-cf-guests-value class="is-placeholder">50–200 people</span>${ico('chevron')}</span>
+            <span class="cf-field-value"><span data-cf-guests-value class="is-placeholder">Any group size</span>${ico('chevron')}</span>
           </button>
           <button class="cf-orb" type="button" data-cf-search aria-label="Search packages">${ico('search')}<span class="cf-orb-label">Search</span></button>
         </div>
@@ -386,7 +386,7 @@ function wireBooker() {
 
   const paintGuests = () => {
     const count = Number(state.guests);
-    guestsValue.textContent = count > 0 ? `${count} ${count === 1 ? 'person' : 'people'}` : '50–200 people';
+    guestsValue.textContent = count > 0 ? `${count} ${count === 1 ? 'person' : 'people'}` : 'Any group size';
     guestsValue.classList.toggle('is-placeholder', !(count > 0));
   };
 
