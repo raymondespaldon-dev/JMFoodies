@@ -7,6 +7,8 @@ alter table public.package_categories enable row level security;
 alter table public.package_food_items enable row level security;
 alter table public.food_alternatives enable row level security;
 alter table public.additional_services enable row level security;
+alter table public.package_images enable row level security;
+alter table public.food_item_images enable row level security;
 alter table public.bookings enable row level security;
 alter table public.booking_food_items enable row level security;
 alter table public.booking_services enable row level security;
@@ -51,7 +53,11 @@ create policy "customer read own status history" on public.booking_status_histor
 create policy "admin read availability" on public.availability for select using(public.is_admin());
 create policy "admin manage availability" on public.availability for all using(public.is_admin()) with check(public.is_admin());
 create policy "public read public settings" on public.business_settings for select using(key in ('business_profile','public_contact','booking_rules'));
-create policy "admin manage settings" on public.business_settings for all using(public.is_admin()) with check(public.is_admin());
+create policy "public read package images" on public.package_images for select using(public.is_admin() or exists(select 1 from public.packages p where p.id=package_images.package_id and p.is_active));
+create policy "admin manage package images" on public.package_images for all using(public.is_admin()) with check(public.is_admin());
+
+create policy "public read food item images" on public.food_item_images for select using(public.is_admin() or exists(select 1 from public.food_items f where f.id=food_item_images.food_item_id and f.is_available));
+create policy "admin manage food item images" on public.food_item_images for all using(public.is_admin()) with check(public.is_admin());
 
 alter table public.notifications enable row level security;
 alter table public.booking_cancellation_requests enable row level security;

@@ -82,16 +82,17 @@ function sidebarSections(user, admin) {
 }
 
 function renderFrame(content, { admin = false, user = null } = {}) {
+  const collapsed=localStorage.getItem('jm.sidebarCollapsed')==='1';
   const currentPage = path.split('/').pop().replace('.html','') || (admin ? 'dashboard' : 'index');
   const label = user?.full_name || (admin ? 'Administrator' : 'Guest');
-  app.innerHTML = `<button class="sidebar-toggle" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button><div class="sidebar-scrim" id="sidebarScrim" hidden></div><div class="app-shell${admin ? ' is-admin' : ''}" id="appShell"><aside class="sidebar" id="sidebar"><a class="brand" href="${admin ? '/admin/dashboard' : '/index'}"><span class="brandmark" aria-hidden="true">${logoMark(40)}</span><span class="brandtext"><strong>JMFoodies</strong><small>${admin ? 'Admin' : 'Catering'}</small></span></a><div class="sidebar-body">${sidebarSections(user, admin)}</div><div class="sidebar-footer"><div class="sidebar-user"><span class="sidebar-avatar">${esc(label.slice(0,1).toUpperCase())}</span><span class="sidebar-user-text"><strong class="sidebar-user-name">${esc(label)}</strong><small class="sidebar-user-role">${admin ? 'Administrator' : user ? 'Customer' : 'Visitor'}</small></span></div><button class="sidebar-signout" id="${admin ? 'logout' : 'customerLogout'}" title="${user ? 'Sign out' : 'Sign in'}" aria-label="${user ? 'Sign out' : 'Sign in'}" type="button">${icon(user ? 'signOut' : 'signIn')}<span class="label">${user ? 'Sign out' : 'Sign in'}</span></button></div></aside><div class="main-with-sidebar"><header class="topbar"><div class="topbar-left"><button class="sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" type="button">${icon('collapse')}</button><span class="topbar-title">${esc(currentPage.replaceAll('-',' '))}</span>${icon('gauge')}</div>${admin ? '' : '<div class="topbar-right">JMFoodies · Catering</div>'}</header><main class="shellmain${admin ? ' adminmain' : ''}">${content}</main>${admin ? '' : '<footer>JMFoodies Catering · Thoughtfully prepared for your celebrations</footer>'}<div id="notice" class="notice" role="status" aria-live="polite"></div></div></div>`;
-  document.querySelectorAll('.sidebar-link[data-page]').forEach(link => { if(link.dataset.page === currentPage) link.classList.add('active'); });
+  app.innerHTML = `<a class="skip-link" href="#shellmain">Skip to main content</a><button class="sidebar-toggle" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button><div class="sidebar-scrim" id="sidebarScrim" hidden></div><div class="app-shell is-preload${admin ? ' is-admin' : ''}${collapsed ? ' is-collapsed' : ''}" id="appShell"><aside class="sidebar" id="sidebar"><a class="brand" href="${admin ? '/admin/dashboard' : '/index'}"><span class="brandmark" aria-hidden="true">${logoMark(40)}</span><span class="brandtext"><strong>JMFoodies</strong><small>${admin ? 'Admin' : 'Catering'}</small></span></a><div class="sidebar-body">${sidebarSections(user, admin)}</div><div class="sidebar-footer"><div class="sidebar-user"><span class="sidebar-avatar">${esc(label.slice(0,1).toUpperCase())}</span><span class="sidebar-user-text"><strong class="sidebar-user-name">${esc(label)}</strong><small class="sidebar-user-role">${admin ? 'Administrator' : user ? 'Customer' : 'Visitor'}</small></span></div><button class="sidebar-signout" id="${admin ? 'logout' : 'customerLogout'}" title="${user ? 'Sign out' : 'Sign in'}" aria-label="${user ? 'Sign out' : 'Sign in'}" type="button">${icon(user ? 'signOut' : 'signIn')}<span class="label">${user ? 'Sign out' : 'Sign in'}</span></button></div></aside><div class="main-with-sidebar"><header class="topbar"><div class="topbar-left"><button class="sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" type="button">${icon('collapse')}</button><span class="topbar-title">${esc(currentPage.replaceAll('-',' '))}</span>${icon('gauge')}</div>${admin ? '' : '<div class="topbar-right">JMFoodies · Catering</div>'}</header><main class="shellmain${admin ? ' adminmain' : ''}">${content}</main>${admin ? '' : '<footer>JMFoodies Catering · Thoughtfully prepared for your celebrations</footer>'}<div id="notice" class="notice" role="status" aria-live="polite"></div></div></div>`;
+  document.querySelectorAll('.sidebar-link[data-page]').forEach(link => { if(link.dataset.page === currentPage){ link.classList.add('active'); link.setAttribute('aria-current','page'); } });
   document.querySelectorAll('select').forEach(select => enhanceSelects(select.parentElement || document));
 fixSelectA11y(document);
   const shellEl = document.querySelector('#appShell'), sidebar = document.querySelector('#sidebar'), scrim = document.querySelector('#sidebarScrim'), mobile = document.querySelector('#sidebarToggle');
-  const setMobile = open => { sidebar?.classList.toggle('open', open); mobile?.setAttribute('aria-expanded', String(open)); if(scrim) scrim.hidden = !open; };
+  const setMobile = open => { sidebar?.classList.toggle('open', open); mobile?.setAttribute('aria-expanded', String(open)); mobile?.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); if(scrim) scrim.hidden = !open; };
   mobile?.addEventListener('click', () => setMobile(!sidebar?.classList.contains('open'))); scrim?.addEventListener('click', () => setMobile(false));
-  const collapse = document.querySelector('#sidebarCollapse'); const collapsed = localStorage.getItem('jm.sidebarCollapsed') === '1'; shellEl?.classList.toggle('is-collapsed', collapsed); collapse?.setAttribute('aria-expanded', String(!collapsed)); collapse?.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const next = !shellEl.classList.contains('is-collapsed'); shellEl.classList.toggle('is-collapsed', next); localStorage.setItem('jm.sidebarCollapsed', next ? '1' : '0'); collapse.setAttribute('aria-expanded', String(!next)); });
+  const collapse = document.querySelector('#sidebarCollapse'); requestAnimationFrame(()=>requestAnimationFrame(()=>shellEl?.classList.remove('is-preload'))); collapse?.setAttribute('aria-expanded', String(!collapsed)); collapse?.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const next = !shellEl.classList.contains('is-collapsed'); shellEl.classList.toggle('is-collapsed', next); localStorage.setItem('jm.sidebarCollapsed', next ? '1' : '0'); collapse.setAttribute('aria-expanded', String(!next)); });
   const logout = document.querySelector('#logout, #customerLogout'); logout?.addEventListener('click', async () => { if(!user) { location.href='/login'; return; } const { error } = await supabase.auth.signOut(); if(error) return notify(error.message, true); clearUserCache(); location.href=admin?'/login':'/'; });
 }
 
@@ -165,7 +166,7 @@ function clearUserCache(){ cachedUser = null; cachedUserAt = 0; if(notificationC
 
 async function requireAdmin(){ if(!needDb())return false; const user=await getUser(); if(!user){location.href='/login';return false;} if(user.role!=='admin'){shell('<section class="panel"><h1>Administrator access required</h1><p>This account is not authorized to access the dashboard.</p><a href="/login">Sign in with an administrator account</a></section>');return false;} return true; }
 function navCard(p){return `<article class="package">${p.image_url?`<div class="package-art"><img src="${esc(p.image_url)}" alt=""></div>`:''}<div class="pad"><p class="muted tiny">${p.minimum_guests?`${esc(p.minimum_guests)} guest minimum`:'Menu collection'}</p><h3>${esc(p.name)}</h3><p class="muted">${esc(p.description||'A thoughtfully prepared menu for your event.')}</p><div class="price">${money(p.price_per_person)} <small>/ person</small></div><a class="btn outline" href="/booking?package=${p.id}">Customize package</a></div></article>`;}
-async function home(){ await renderHomePage(); }
+async function home(){ const user = await getUser(); await renderHomePage(user); }
 async function packagesPage(){await shell(`<section class="pagehead"><h1>Our catering packages</h1><p>Compare inclusions, then customize the menu around your event.</p></section><div id="packages" class="cards">${skeleton('cards')}</div>`);if(!needDb())return;const {data,error}=await supabase.from('packages').select('*').eq('is_active',true).order('sort_order');document.querySelector('#packages').innerHTML=error?'<p>Unable to load packages.</p>':data?.length?data.map(navCard).join(''):'<p>No active packages are available yet.</p>';}
 const loginSlides = [
   ['Adobo Feast', 'Filipino chicken adobo with rice and vegetables', 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=1920&q=88'],
@@ -176,19 +177,26 @@ const loginSlides = [
 ];
 
 async function loginPage(){
-  app.innerHTML = `<main class="login-page"><div class="login-backdrop" aria-hidden="true">${loginSlides.map(([name, alt, image], index) => `<figure class="login-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}"><img src="${image}" alt="${alt}"><figcaption>${name}</figcaption></figure>`).join('')}</div><div class="login-overlay" aria-hidden="true"></div><section class="login-card" aria-labelledby="login-title"><a class="login-back" href="/index" aria-label="Back to home"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</a><a class="login-logo-link" href="/index" aria-label="Go to JMFoodies home"><div class="login-logo">${logoMark(84)}</div></a><h1 id="login-title">Welcome back</h1><p class="login-subtitle">Sign in to continue planning your next gathering.</p><form id="authform" novalidate><label>Email address<span class="login-input"><span class="login-input-icon">${icon('mail')}</span><input name="email" type="email" required autocomplete="email" placeholder="Enter your email"></span></label><label>Password<span class="login-input"><span class="login-input-icon">${icon('lock')}</span><input name="password" type="password" minlength="8" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="password-toggle" aria-label="Show password">Show</button></span></label><button class="login-submit" type="submit">Sign in</button></form><p class="login-register">New to JMFoodies? <a href="/register">Create an account</a></p><a class="login-forgot" href="#" id="forgot">Forgot password?</a><div id="notice" class="notice" role="status" aria-live="polite"></div></section><div class="login-dots" aria-label="Food photography slideshow">${loginSlides.map(([, name], index) => `<span class="login-dot${index === 0 ? ' is-active' : ''}" aria-label="${name}" data-dot="${index}"></span>`).join('')}</div></main>`;
+  app.innerHTML = `<main class="login-page"><div class="login-backdrop" aria-hidden="true">${loginSlides.map(([name, alt, image], index) => `<figure class="login-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}"><img src="${image}" alt="${alt}"><figcaption>${name}</figcaption></figure>`).join('')}</div><div class="login-overlay" aria-hidden="true"></div><section class="login-card" aria-labelledby="login-title"><a class="login-back" href="/index" aria-label="Back to home"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</a><a class="login-logo-link" href="/index" aria-label="Go to JMFoodies home"><div class="login-logo">${logoMark(84)}</div></a><h1 id="login-title">Welcome back</h1><p class="login-subtitle">Sign in to continue planning your next gathering.</p><form id="authform" novalidate><label>Email address<span class="login-input"><span class="login-input-icon">${icon('mail')}</span><input name="email" type="email" required autocomplete="email" placeholder="Enter your email"></span></label><label>Password<span class="login-input"><span class="login-input-icon">${icon('lock')}</span><input name="password" type="password" minlength="8" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="password-toggle" aria-label="Show password">Show</button></span></label><button class="login-submit" type="submit">Sign in</button></form><p class="login-register">New to JMFoodies? <a href="/register">Create an account</a></p><a class="login-forgot" href="#" id="forgot">Forgot password?</a><div id="notice" class="notice" role="status" aria-live="polite"></div></section><div class="login-dots" aria-label="Food photography slideshow">${loginSlides.map(([, name], index) => `<button type="button" class="login-dot${index === 0 ? ' is-active' : ''}" aria-label="${name}" data-dot="${index}" aria-pressed="${index === 0 ? 'true' : 'false'}"></button>`).join('')}</div></main>`;
   const preload = image => { const img = new Image(); img.src = image; return img; };
   loginSlides.forEach(([, , image]) => preload(image));
   let current = 0;
   const slides = [...document.querySelectorAll('.login-slide')];
   const dots = [...document.querySelectorAll('.login-dot')];
-  const showSlide = next => { slides[current].classList.remove('is-active'); dots[current].classList.remove('is-active'); current = next % slides.length; slides[current].classList.add('is-active'); dots[current].classList.add('is-active'); };
-  const slideshow = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : setInterval(() => showSlide(current + 1), 6000);
-  dots.forEach(dot => dot.addEventListener('click', () => showSlide(Number(dot.dataset.dot))));
+  const showSlide = next => { slides[current].classList.remove('is-active'); dots[current].classList.remove('is-active'); dots[current].setAttribute('aria-pressed','false'); current = next % slides.length; slides[current].classList.add('is-active'); dots[current].classList.add('is-active'); dots[current].setAttribute('aria-pressed','true'); };
+  let timer = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : setInterval(() => showSlide(current + 1), 6000);
+  const pause = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const resume = () => { if (!timer && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => showSlide(current + 1), 6000); };
+  const backdrop = document.querySelector('.login-backdrop');
+  backdrop?.addEventListener('mouseenter', pause);
+  backdrop?.addEventListener('mouseleave', resume);
+  backdrop?.addEventListener('focusin', pause);
+  backdrop?.addEventListener('focusout', resume);
+  dots.forEach(dot => dot.addEventListener('click', () => { pause(); showSlide(Number(dot.dataset.dot)); }));
   document.querySelector('.password-toggle')?.addEventListener('click', e => { const input = e.currentTarget.previousElementSibling; input.type = input.type === 'password' ? 'text' : 'password'; e.currentTarget.textContent = input.type === 'password' ? 'Show' : 'Hide'; e.currentTarget.setAttribute('aria-label', input.type === 'password' ? 'Show password' : 'Hide password'); });
-  document.querySelector('#authform').addEventListener('submit', async e => { e.preventDefault(); const f = new FormData(e.currentTarget), email = f.get('email'), password = f.get('password'); if(!isConfigured) return notify('Connect your Supabase project before signing in.', true); const { error } = await supabase.auth.signInWithPassword({ email, password }); if(error) return notify(error.message, true); const user = await getUser(); if(user?.role === 'admin') location.href = '/admin/dashboard'; else location.href = '/index'; });
+  document.querySelector('#authform').addEventListener('submit', async e => { e.preventDefault(); const f = new FormData(e.currentTarget), email = f.get('email'), password = f.get('password'); if(!isConfigured) return notify('Connect your Supabase project before signing in.', true); const { error } = await supabase.auth.signInWithPassword({ email, password }); if(error) return notify(error.message, true); clearUserCache(); const user = await getUser(); if(user?.role === 'admin') location.href = '/admin/dashboard'; else location.href = '/my-bookings'; });
   document.querySelector('#forgot').addEventListener('click', async e => { e.preventDefault(); const email = prompt('Enter your account email'); if(!email) return; if(!isConfigured) return notify('Connect your Supabase project before requesting a reset.', true); const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login' }); notify(error?.message || 'Password reset email requested.', !!error); });
-  return () => slideshow && clearInterval(slideshow);
+  return () => timer && clearInterval(timer);
 }
 
 async function authPage(register=false){ if(!register) return loginPage(); return registerPage(); }
@@ -233,7 +241,7 @@ async function registerPage(){
 }
 let currentPackage=null, categories=[], foodItems=[], selections=new Set(), mode='suggested';
 async function bookingPage(){
-await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><span>01</span><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices" role="radiogroup" aria-label="Choose a package">${skeleton('cards')}</div><div class="step"><span>02</span><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active" aria-pressed="true">Suggested menu</button><button data-mode="custom" aria-pressed="false">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">${skeleton('summary')}</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<input name="event_date" type="date" required min="${new Date().toISOString().slice(0,10)}"></label><label>Event time<input name="event_time" type="time" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
+await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices" role="radiogroup" aria-label="Choose a package">${skeleton('cards')}</div><div class="step"><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active" aria-pressed="true">Suggested menu</button><button data-mode="custom" aria-pressed="false">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">${skeleton('summary')}</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<input name="event_date" type="date" required min="${new Date().toISOString().slice(0,10)}"></label><label>Event time<input name="event_time" type="time" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
  if(!needDb())return;
  const [{data:pkgs,error},{data:cats},{data:foods}] = await Promise.all([supabase.from('packages').select('*').eq('is_active',true).order('sort_order'),supabase.from('food_categories').select('*').order('sort_order'),supabase.from('food_items').select('*, food_categories(name)').eq('is_available',true).order('name')]);
  if(error){notify('Could not load packages: '+error.message,true);return;} categories=cats||[];foodItems=foods||[];
@@ -251,7 +259,6 @@ await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Ch
   renderSummary();enhanceSelects(document); fixSelectA11y(document);
 }
 async function loadPackage(id){const {data,error}=await supabase.from('packages').select('*').eq('id',id).single();if(error)return notify(error.message,true);currentPackage=data;selections.clear();const {data:defaults}=await supabase.from('package_food_items').select('food_item_id').eq('package_id',id).eq('is_default',true);(defaults||[]).forEach(x=>selections.add(x.food_item_id));renderMenu();renderSummary();}
-function allowedFor(categoryId){return currentPackage?.package_categories?.find(x=>x.category_id===categoryId)?.selection_limit ?? 99;}
 async function renderMenu(){const area=document.querySelector('#menuarea');if(!currentPackage){area.innerHTML='<p>Select a package first.</p>';return;}
  const {data:rules}=await supabase.from('package_categories').select('*').eq('package_id',currentPackage.id);currentPackage.package_categories=rules||[];
  const grouped=categories.map(cat=>{const rule=rules?.find(r=>r.category_id===cat.id);if(!rule)return '';const items=foodItems.filter(x=>x.category_id===cat.id && (!x.package_ids || x.package_ids.includes(currentPackage.id)));return `<section class="foodgroup"><div class="grouphead"><h3>${esc(cat.name)}</h3><small>Select ${rule.selection_limit} · ${rule.is_required?'Required':'Optional'}</small></div><div class="foodgrid">${items.map(item=>{const included=Number(item.extra_price||0)===0;return `<label class="fooditem"><input type="checkbox" data-food="${item.id}" data-cat="${cat.id}" ${selections.has(item.id)?'checked':''}><span><b>${esc(item.name)}</b><small>${included?'Included':'+'+money(item.extra_price)+' / person'}</small><small>${esc(item.description||'')}</small></span></label>`;}).join('')}</div></section>`;}).join('');
@@ -431,7 +438,7 @@ async function trackPage(){
       .maybeSingle();
 
     if(error){
-      area.innerHTML = `<p class="error">${esc(error.message)}</p>`;
+      area.innerHTML = `<p class="error" role="alert">${esc(error.message)}</p>`;
       return;
     }
 
@@ -491,14 +498,14 @@ if(foodError){
         <div class="booking-timeline cancelled">
           <div class="timeline-line"></div>
           <div class="timeline-step done">
-            <span class="timeline-dot">✓</span>
+            <span class="timeline-dot" aria-hidden="true">✓</span>
             <div>
               <strong>Booking submitted</strong>
               <small>Your reservation was received.</small>
             </div>
           </div>
           <div class="timeline-step current">
-            <span class="timeline-dot">!</span>
+            <span class="timeline-dot" aria-hidden="true">!</span>
             <div>
               <strong>${status === 'cancelled' ? 'Booking cancelled' : 'Booking rejected'}</strong>
               <small>${status === 'cancelled' ? 'This reservation has been cancelled.' : 'This reservation was not approved.'}</small>
@@ -515,7 +522,7 @@ if(foodError){
 
             return `
               <div class="timeline-step ${done ? 'done' : ''} ${active ? 'current' : ''}">
-                <span class="timeline-dot">
+                <span class="timeline-dot" aria-hidden="true">
                   ${done ? '✓' : index + 1}
                 </span>
                 <div>
@@ -741,7 +748,7 @@ area.innerHTML = `
               placeholder="Please explain your reason..."
             ></textarea>
 
-            <button type="submit">
+            <button type="submit" class="btn">
               Request Cancellation
             </button>
 
@@ -1040,7 +1047,7 @@ async function myBookingsPage(){
     <section class="panel">
       <div class="sectionhead">
         <h2>Booking history</h2>
-        <a class="btn" href="/booking">Book an event</a>
+        <a class="btn" href="/booking">Book an Event</a>
       </div>
       <div id="myBookingList">${skeleton('rows')}</div>
     </section>
@@ -1220,7 +1227,7 @@ async function notificationsPage(){
     }
 
     area.innerHTML = data.map(n => `
-      <article class="panel" style="margin-bottom:12px; ${n.is_read ? 'opacity:.75;' : 'border-left:4px solid var(--red);'}">
+      <article class="panel" style="margin-bottom:12px; ${n.is_read ? 'opacity:.75;' : ''}">
         <div class="sectionhead">
           <h3>${esc(n.title)}</h3>
           <span class="status">${n.is_read ? 'Read' : 'Unread'}</span>
@@ -1312,7 +1319,7 @@ async function adminCancellationRequests() {
       .order('created_at', { ascending: false });
 
     if (error) {
-      container.innerHTML = `<p class="error">${esc(error.message)}</p>`;
+      container.innerHTML = `<p class="error" role="alert">${esc(error.message)}</p>`;
       return;
     }
 
@@ -1372,7 +1379,7 @@ async function adminCancellationRequests() {
 
     if (bookingError || customerError) {
       container.innerHTML = `
-        <p class="error">
+        <p class="error" role="alert">
           Could not load booking/customer details:
           ${esc(bookingError?.message || customerError?.message)}
         </p>
@@ -1555,7 +1562,7 @@ async function adminCancellationRequests() {
 
 
 function table(rows,cols){return `<div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${c.replaceAll('_',' ')}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-async function adminBookings(){if(!await requireAdmin())return;adminShell(`<h1>Booking management</h1><div class="toolbar"><input id="search" placeholder="Search reference, customer or event"><select id="filter"><option value="">All statuses</option>${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(x=>`<option>${x}</option>`).join('')}</select></div><div id="rows">${skeleton('table')}</div>`);async function load(){let q=supabase.from('bookings').select('*').order('created_at',{ascending:false}).limit(150);const status=document.querySelector('#filter').value;if(status)q=q.eq('status',status);const rawTerm=document.querySelector('#search').value.trim();const quotedTerm=rawTerm.replace(/\\/g,'\\\\\\\\').replace(/"/g,'\\"').replace(/[%_]/g,'\\\\$&');/*PostgREST unescapes one level: LIKE literals need \\% and \\_, a literal backslash needs \\\\*/if(quotedTerm)q=q.or(`booking_reference.ilike."%${quotedTerm}%",full_name.ilike."%${quotedTerm}%",event_name.ilike."%${quotedTerm}%"`);const {data,error}=await q;document.querySelector('#rows').innerHTML=error?esc(error.message):`<div class="tablewrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Event</th><th>Date</th><th>Guests</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody>${(data||[]).map(b=>`<tr><td>${esc(b.booking_reference)}</td><td>${esc(b.full_name)}</td><td>${esc(b.event_name)}</td><td>${esc(b.event_date)}</td><td>${b.guest_count}</td><td>${money(b.estimated_total)}</td><td>${esc(b.status)}</td><td><select data-status="${b.id}">${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select><input class="status-reason" data-reason="${b.id}" aria-label="Reason for status change" placeholder="Reason (cancelled / rejected)"></td></tr>`).join('')}</tbody></table></div>`;document.querySelectorAll('[data-status]').forEach(el=>el.addEventListener('change',async()=>{const needsReason=el.value==='cancelled'||el.value==='rejected';const reasonEl=document.querySelector(`[data-reason="${el.dataset.status}"]`);const reason=reasonEl?.value.trim()||'';if(needsReason&&!reason){notify('A reason is required for cancelled or rejected.',true);el.value=el.dataset.prevStatus||el.value;return;}const patch={status:el.value,admin_notes:needsReason?reason:null};const {error}=await supabase.from('bookings').update(patch).eq('id',el.dataset.status);if(error){notify(error.message,true);el.value=el.dataset.prevStatus||el.value;return;}el.dataset.prevStatus=el.value;notify('Booking status updated.');load();}));document.querySelectorAll('[data-status]').forEach(el=>el.dataset.prevStatus=el.value);enhanceSelects(document); fixSelectA11y(document);}
+async function adminBookings(){if(!await requireAdmin())return;adminShell(`<h1>Booking management</h1><div class="toolbar"><input id="search" placeholder="Search reference, customer or event"><select id="filter"><option value="">All statuses</option>${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(x=>`<option>${x}</option>`).join('')}</select></div><div id="rows">${skeleton('table')}</div>`);async function load(){let q=supabase.from('bookings').select('*').order('created_at',{ascending:false}).limit(150);const status=document.querySelector('#filter').value;if(status)q=q.eq('status',status);const rawTerm=document.querySelector('#search').value.trim();const quotedTerm=rawTerm.replace(/\\/g,'\\\\\\\\').replace(/"/g,'\\"').replace(/[%_]/g,'\\\\$&');/*PostgREST unescapes one level: LIKE literals need \\% and \\_, a literal backslash needs \\\\*/if(quotedTerm)q=q.or(`booking_reference.ilike."%${quotedTerm}%",full_name.ilike."%${quotedTerm}%",event_name.ilike."%${quotedTerm}%"`);const {data,error}=await q;document.querySelector('#rows').innerHTML=error?esc(error.message):`<div class="tablewrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Event</th><th>Date</th><th>Guests</th><th>Total</th><th>Status</th><th>Status / reason</th></tr></thead><tbody>${(data||[]).map(b=>`<tr><td>${esc(b.booking_reference)}</td><td>${esc(b.full_name)}</td><td>${esc(b.event_name)}</td><td>${esc(b.event_date)}</td><td>${b.guest_count}</td><td>${money(b.estimated_total)}</td><td>${esc(b.status)}</td><td><select data-status="${b.id}" aria-label="Update booking status for ${esc(b.booking_reference)}">${['pending','under_review','approved','confirmed','rejected','cancelled','completed'].map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select><input class="status-reason" data-reason="${b.id}" aria-label="Reason for status change" placeholder="Reason (cancelled / rejected)"></td></tr>`).join('')}</tbody></table></div>`;document.querySelectorAll('[data-status]').forEach(el=>el.addEventListener('change',async()=>{const needsReason=el.value==='cancelled'||el.value==='rejected';const reasonEl=document.querySelector(`[data-reason="${el.dataset.status}"]`);const reason=reasonEl?.value.trim()||'';if(needsReason&&!reason){notify('A reason is required for cancelled or rejected.',true);el.value=el.dataset.prevStatus||el.value;return;}const patch={status:el.value,admin_notes:needsReason?reason:null};const {error}=await supabase.from('bookings').update(patch).eq('id',el.dataset.status);if(error){notify(error.message,true);el.value=el.dataset.prevStatus||el.value;return;}el.dataset.prevStatus=el.value;notify('Booking status updated.');load();}));document.querySelectorAll('[data-status]').forEach(el=>el.dataset.prevStatus=el.value);enhanceSelects(document); fixSelectA11y(document);}
 document.querySelector('#filter').addEventListener('change',load);document.querySelector('#search').addEventListener('input',()=>{clearTimeout(window._searchTimer);window._searchTimer=setTimeout(load,300)});load();}
 
 async function adminPackages() {
@@ -1593,6 +1600,9 @@ async function adminPackages() {
 
     <h2>Existing packages</h2>
     <p class="muted">Edit package details, prices, and dish selection limits.</p>
+    <div class="toolbar" style="margin-bottom:12px">
+      <input id="pkgSearch" type="search" placeholder="Search packages by name" aria-label="Search packages">
+    </div>
     <div id="pkglist">${skeleton('cards')}</div>
   `);
 
@@ -1618,24 +1628,25 @@ async function adminPackages() {
     return;
   }
 
+  let pkgImages = {};
   async function loadPackages() {
-    const [{ data: packages, error }, { data: rules }] =
+    const [{ data: packages, error }, { data: rules }, { data: images }] =
       await Promise.all([
-        supabase.from('packages')
-          .select('*')
-          .order('sort_order'),
-        supabase.from('package_categories')
-          .select('*')
+        supabase.from('packages').select('*').order('sort_order'),
+        supabase.from('package_categories').select('*'),
+        supabase.from('package_images').select('*').order('sort_order')
       ]);
+    pkgImages = {};
+    (images || []).forEach(img => { (pkgImages[img.package_id] = pkgImages[img.package_id] || []).push(img); });
 
     const list = document.querySelector('#pkglist');
+    const term = (document.querySelector('#pkgSearch')?.value || '').trim().toLowerCase();
+    const filtered = (packages || []).filter(p => !term || (p.name || '').toLowerCase().includes(term));
 
-    if (error) {
-      list.innerHTML = esc(error.message);
-      return;
-    }
+    if (error) { list.innerHTML = esc(error.message); return; }
+    if (!filtered?.length) { list.innerHTML = '<p class="muted">No packages found.</p>'; return; }
 
-    list.innerHTML = (packages || []).map(pkg => {
+    list.innerHTML = (filtered || []).map(pkg => {
       const packageRules = (rules || []).filter(
         r => r.package_id === pkg.id
       );
@@ -1650,7 +1661,10 @@ async function adminPackages() {
       return `
         <section class="panel" style="margin-bottom:18px">
           <form class="package-edit-form" data-id="${pkg.id}">
-            <h2>${esc(pkg.name)}</h2>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
+              <h2 style="margin:0">${esc(pkg.name)}</h2>
+              <button class="btn outline" data-delete-pkg="${pkg.id}" type="button" aria-label="Delete ${esc(pkg.name)}">Delete</button>
+            </div>
 
             <div class="formgrid">
               <label>Package name
@@ -1673,6 +1687,22 @@ async function adminPackages() {
                 <input name="image_url" type="url"
                   value="${esc(pkg.image_url || '')}">
               </label>
+
+              <div class="wide">
+                <label>Gallery images (one URL per line, or add below)</label>
+                <div class="pkg-gallery" data-pkg-gallery="${pkg.id}">
+                  ${(pkgImages[pkg.id] || []).map(img => `
+                    <div class="pkg-gallery-item">
+                      <img src="${esc(img.url)}" alt="${esc(img.alt || pkg.name)}" loading="lazy">
+                      <button type="button" class="btn outline btn-sm" data-remove-img="${img.id}" aria-label="Remove image">Remove</button>
+                    </div>
+                  `).join('') || '<p class="muted tiny">No gallery images yet.</p>'}
+                </div>
+                <div class="gallery-add" style="display:flex;gap:8px;margin-top:8px">
+                  <input type="url" data-gallery-input="${pkg.id}" placeholder="https://... image URL" aria-label="Add gallery image URL">
+                  <button type="button" class="btn outline" data-add-img="${pkg.id}">Add image</button>
+                </div>
+              </div>
 
               <label class="wide">Description / Inclusions
                 <textarea name="description">${esc(pkg.description || '')}</textarea>
@@ -1838,7 +1868,54 @@ async function adminPackages() {
     await loadPackages();
   });
 
-  await loadPackages();
+  // Search filter
+  document.querySelector('#pkgSearch')?.addEventListener('input', () => loadPackages());
+
+  // Delete (soft if dependents, hard otherwise)
+  document.querySelector('#pkglist')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-delete-pkg]');
+    if (!btn) return;
+    const id = btn.dataset.deletePkg;
+    if (!confirm('Delete this package? If it has bookings it will be deactivated instead.')) return;
+    const { count: bookingCount } = await supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('package_id', id);
+    if ((bookingCount || 0) > 0) {
+      const { error } = await supabase.from('packages').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id);
+      notify(error ? error.message : 'Package deactivated (has bookings).', !!error);
+    } else {
+      const { error } = await supabase.from('packages').delete().eq('id', id);
+      if (error) {
+        const { error: e2 } = await supabase.from('packages').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id);
+        notify(e2 ? e2.message : 'Package deactivated (could not hard-delete).', !!e2);
+      } else {
+        notify('Package deleted.');
+      }
+    }
+    await loadPackages();
+  });
+
+  // Gallery: add image
+  document.querySelector('#pkglist')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-add-img]');
+    if (!btn) return;
+    const id = btn.dataset.addImg;
+    const input = document.querySelector('[data-gallery-input="' + id + '"]');
+    const url = (input?.value || '').trim();
+    if (!url) { notify('Enter an image URL first.', true); return; }
+    const { error } = await supabase.from('package_images').insert({ package_id: id, url, sort_order: (pkgImages[id] || []).length });
+    if (error) notify(error.message, true); else { if (input) input.value = ''; notify('Image added.'); await loadPackages(); }
+  });
+
+  // Gallery: remove image
+  document.querySelector('#pkglist')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-remove-img]');
+    if (!btn) return;
+    const imgId = btn.dataset.removeImg;
+    if (!confirm('Remove this image?')) return;
+    const { error } = await supabase.from('package_images').delete().eq('id', imgId);
+    if (error) notify(error.message, true); else { notify('Image removed.'); await loadPackages(); }
+  });
+
+    await loadPackages();
 }
 
 async function adminFood() {
@@ -1878,7 +1955,9 @@ async function adminFood() {
 
     <h2>Existing menu items</h2>
     <p class="muted">Edit dishes, categories, additional charges, and availability.</p>
-
+    <div class="toolbar" style="margin-bottom:12px">
+      <input id="foodSearch" type="search" placeholder="Search food items" aria-label="Search food items">
+    </div>
     <div id="foodlist">${skeleton('rows')}</div>
   `);
 
@@ -1915,11 +1994,11 @@ async function adminFood() {
       .order('name');
 
     const list = document.querySelector('#foodlist');
+    const term = (document.querySelector('#foodSearch')?.value || '').trim().toLowerCase();
+    const filtered = (data || []).filter(item => !term || (item.name || '').toLowerCase().includes(term));
 
-    if (error) {
-      list.innerHTML = esc(error.message);
-      return;
-    }
+    if (error) { list.innerHTML = esc(error.message); return; }
+    if (!filtered?.length) { list.innerHTML = '<p class="muted">No food items found.</p>'; return; }
 
     list.innerHTML = `
       <div class="tablewrap">
@@ -1931,24 +2010,26 @@ async function adminFood() {
               <th>Extra / person</th>
               <th>Description</th>
               <th>Available</th>
+              <th>Images</th>
               <th>Action</th>
             </tr>
           </thead>
 
           <tbody>
-            ${(data || []).map(item => `
+            ${(filtered || []).map(item => `
               <tr>
                 <td>
                   <input
                     form="food-${item.id}"
                     name="name"
+                    aria-label="Name"
                     value="${esc(item.name)}"
                     required
                   >
                 </td>
 
                 <td>
-                  <select form="food-${item.id}" name="category_id" required>
+                  <select form="food-${item.id}" name="category_id" aria-label="Category" required>
                     ${(cats || []).map(c => `
                       <option value="${c.id}"
                         ${c.id === item.category_id ? 'selected' : ''}>
@@ -1965,6 +2046,7 @@ async function adminFood() {
                     type="number"
                     min="0"
                     step=".01"
+                    aria-label="Extra price"
                     value="${item.extra_price ?? 0}"
                     required
                   >
@@ -1975,12 +2057,14 @@ async function adminFood() {
                     form="food-${item.id}"
                     name="description"
                     rows="2"
+                    aria-label="Description"
                   >${esc(item.description || '')}</textarea>
 
                   <input
                     form="food-${item.id}"
                     name="image_url"
                     type="url"
+                    aria-label="Image URL"
                     placeholder="Image URL"
                     value="${esc(item.image_url || '')}"
                   >
@@ -1991,9 +2075,25 @@ async function adminFood() {
                     form="food-${item.id}"
                     name="is_available"
                     type="checkbox"
+                    aria-label="Available"
                     ${item.is_available ? 'checked' : ''}
                   >
                   ${item.is_available ? 'Available' : 'Unavailable'}
+                </td>
+
+                <td>
+                  <div class="food-gallery" data-food-gallery="${item.id}">
+                    ${(foodImages[item.id] || []).map(img => `
+                      <div class="food-gallery-item">
+                        <img src="${esc(img.url)}" alt="${esc(item.name)}" loading="lazy">
+                        <button type="button" class="btn outline btn-sm" data-remove-food-img="${img.id}" aria-label="Remove image">✕</button>
+                      </div>
+                    `).join('') || '<span class="muted tiny">No images</span>'}
+                  </div>
+                  <div style="display:flex;gap:4px;margin-top:4px">
+                    <input type="url" data-food-gallery-input="${item.id}" placeholder="Image URL" aria-label="Add image URL" style="flex:1;min-width:0">
+                    <button type="button" class="btn outline btn-sm" data-add-food-img="${item.id}">Add</button>
+                  </div>
                 </td>
 
                 <td>
@@ -2001,6 +2101,7 @@ async function adminFood() {
                     data-id="${item.id}">
                     <button class="btn" type="submit">Save</button>
                   </form>
+                  <button class="btn outline" type="button" data-delete-food="${item.id}" aria-label="Delete ${esc(item.name)}" style="margin-top:6px">Delete</button>
                 </td>
               </tr>
             `).join('')}
@@ -2078,13 +2179,62 @@ async function adminFood() {
     await loadFood();
   });
 
-  await loadFood();
+  // Search filter
+  document.querySelector('#foodSearch')?.addEventListener('input', () => loadFood());
+
+  // Delete (soft if dependents, hard otherwise)
+  document.querySelector('#foodlist')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-delete-food]');
+    if (!btn) return;
+    const id = btn.dataset.deleteFood;
+    if (!confirm('Delete this food item? If it is used by packages or bookings it will be deactivated instead.')) return;
+    const [{ count: pkgCount }, { count: bookingCount }] = await Promise.all([
+      supabase.from('package_food_items').select('food_item_id', { count: 'exact', head: true }).eq('food_item_id', id),
+      supabase.from('booking_food_items').select('food_item_id', { count: 'exact', head: true }).eq('food_item_id', id)
+    ]);
+    if ((pkgCount || 0) > 0 || (bookingCount || 0) > 0) {
+      const { error } = await supabase.from('food_items').update({ is_available: false, updated_at: new Date().toISOString() }).eq('id', id);
+      notify(error ? error.message : 'Food item deactivated (in use).', !!error);
+    } else {
+      const { error } = await supabase.from('food_items').delete().eq('id', id);
+      if (error) {
+        const { error: e2 } = await supabase.from('food_items').update({ is_available: false, updated_at: new Date().toISOString() }).eq('id', id);
+        notify(e2 ? e2.message : 'Food item deactivated (could not hard-delete).', !!e2);
+      } else {
+        notify('Food item deleted.');
+      }
+    }
+    await loadFood();
+  });
+
+  // Gallery: add image
+  document.querySelector('#foodlist')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-add-food-img]');
+    if (!btn) return;
+    const id = btn.dataset.addFoodImg;
+    const input = document.querySelector('[data-food-gallery-input="' + id + '"]');
+    const url = (input?.value || '').trim();
+    if (!url) { notify('Enter an image URL first.', true); return; }
+    const { error } = await supabase.from('food_item_images').insert({ food_item_id: id, url, sort_order: 0 });
+    if (error) notify(error.message, true); else { if (input) input.value = ''; notify('Image added.'); await loadFood(); }
+  });
+
+  // Gallery: remove image
+  document.querySelector('#foodlist')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-remove-food-img]');
+    if (!btn) return;
+    const imgId = btn.dataset.removeFoodImg;
+    if (!confirm('Remove this image?')) return;
+    const { error } = await supabase.from('food_item_images').delete().eq('id', imgId);
+    if (error) notify(error.message, true); else { notify('Image removed.'); await loadFood(); }
+  });
 }
-async function adminReports(){
+
+async function adminReports() {
   if(!await requireAdmin())return;
   adminShell(`<h1>Reports</h1><section class="panel"><div class="report-filters">
-    <label class="field-label">From<button class="uc-dp-trigger" type="button" id="from-trigger" aria-haspopup="dialog" aria-expanded="false"><span class="uc-dp-value is-empty">mm/dd/yyyy</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg></button></label>
-    <label class="field-label">To<button class="uc-dp-trigger" type="button" id="to-trigger" aria-haspopup="dialog" aria-expanded="false"><span class="uc-dp-value is-empty">mm/dd/yyyy</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg></button></label>
+    <label class="field-label">From<button class="uc-dp-trigger" type="button" id="from-trigger" aria-haspopup="dialog" aria-expanded="false"><span class="uc-dp-value is-empty">Choose a date</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg></button></label>
+    <label class="field-label">To<button class="uc-dp-trigger" type="button" id="to-trigger" aria-haspopup="dialog" aria-expanded="false"><span class="uc-dp-value is-empty">Choose a date</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg></button></label>
   </div><div class="toolbar"><button id="run" class="btn">Generate report</button><button id="csv" class="btn outline">Export CSV</button></div><div id="report">${skeleton('table')}</div></section>`);
 
   const bind = (triggerId, hiddenId) => {
@@ -2096,7 +2246,7 @@ async function adminReports(){
       view: (new Date()).toISOString().slice(0, 10),
       onChange: iso => {
         hidden.value = iso;
-        valueEl.textContent = iso ? formatHuman(iso) : 'mm/dd/yyyy';
+        valueEl.textContent = iso ? formatHuman(iso) : 'Choose a date';
         valueEl.classList.toggle('is-empty', !iso);
       }
     });
@@ -2118,6 +2268,9 @@ async function doRender(){
   path = location.pathname;
   isAdminPage = path.includes('/admin/');
   page = path.split('/').pop().replace(/\.html$/, '') || 'index';
+
+  const titleMap = { index:'Home', packages:'Packages', booking:'Book an event', 'track-booking':'Track booking', account:'My account', 'my-bookings':'My bookings', notifications:'Notifications', login:'Sign in', register:'Create account', dashboard:'Dashboard', bookings:'Bookings', packages:'Packages', 'food-management':'Food menu', reports:'Reports', settings:'Settings', availability:'Availability', 'cancellation-requests':'Cancellation requests' };
+  document.title = `JMFoodies | ${titleMap[page] || (page.charAt(0).toUpperCase()+page.slice(1).replace(/-/g,' '))}`;
 
   if(isAdminPage){
     await ({

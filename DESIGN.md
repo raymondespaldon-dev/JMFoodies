@@ -1,4 +1,4 @@
-> Scope: this design system applies to the **admin surface only** (`.app-shell.is-admin` in `src/styles.css`). Customer-facing pages keep their incumbent maroon/gold identity.
+> Scope: this design system applies to **every surface** — admin and customer. The tokens and component rules are shared through `.app-shell` in `src/styles.css`; the home page and auth screens use the same palette and type. Customer pages no longer carry the maroon/gold identity.
 
 ---
 version: alpha

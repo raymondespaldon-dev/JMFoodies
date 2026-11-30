@@ -74,7 +74,6 @@ const ico = (name, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 
 function packageCard(pkg) {
   return `<article class="cf-pkg">
     <div class="cf-pkg-body">
-      <p class="cf-pkg-kicker">${pkg.minimum_guests ? `${esc(pkg.minimum_guests)} guest minimum` : 'Menu collection'}</p>
       <h3>${esc(pkg.name)}</h3>
       <p>${esc(pkg.description || 'A thoughtfully prepared menu for your celebration.')}</p>
       <div class="cf-pkg-foot">
@@ -85,8 +84,8 @@ function packageCard(pkg) {
   </article>`;
 }
 
-function markup() {
-  return `<div class="cf-home">
+function markup(user = null) {
+  return `<a class="skip-link" href="#cf-main">Skip to main content</a><div class="cf-home">
     <header class="cf-nav" data-cf-nav>
       <div class="cf-wrap cf-nav-in">
         <a class="cf-brand" href="/index" aria-label="JMFoodies home">
@@ -100,28 +99,29 @@ function markup() {
           <a href="#contact">Contact</a>
         </nav>
         <div class="cf-nav-right">
-          <a class="cf-btn cf-btn-outline" href="/login">Sign in</a>
-          <a class="cf-btn cf-btn-maroon" href="/booking">Book Now</a>
+          ${user ? `<a class="cf-btn cf-btn-outline" href="/my-bookings">My bookings</a>
+          <a class="cf-btn cf-btn-outline" href="/account">My account</a>
+          <button class="cf-btn cf-btn-maroon" type="button" data-cf-signout>Sign out</button>` : `<a class="cf-btn cf-btn-outline" href="/login">Sign in</a>
+          <a class="cf-btn cf-btn-maroon" href="/booking">Book an Event</a>`}
           <button class="cf-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="cf-navigation">${ico("menu")}</button>
         </div>
       </div>
     </header>
-    <main class="cf-main">
+    <main class="cf-main" id="cf-main">
       <section class="cf-hero" aria-labelledby="cf-title">
         <div class="cf-hero-bg" aria-hidden="true"></div>
         <div class="cf-wrap">
           <div class="cf-hero-center">
-            <p class="cf-eyebrow">We cater, you celebrate</p>
             <h1 id="cf-title">Filipino <em>flavors</em><br>made for gathering.</h1>
             <p class="cf-hero-lede">Comforting food, generous tables, and thoughtful service for every reason to bring people together.</p>
             <div class="cf-hero-actions">
-              <a class="cf-btn cf-btn-white" href="/booking">Plan your event</a>
+              <a class="cf-btn cf-btn-white" href="/booking">Book an Event</a>
               <a class="cf-btn cf-btn-ghost" href="#services">See what we do</a>
             </div>
           </div>
-          <div class="cf-gallery" data-cf-slider aria-label="Featured JMFoodies dishes">
+          <div class="cf-gallery" data-cf-slider role="region" tabindex="0" aria-roledescription="carousel" aria-label="Featured JMFoodies dishes">
             <div class="cf-slide-track"></div>
-            <div class="cf-gallery-cap"><span>On the table</span><em data-cf-caption>${esc(heroSlides[0].title)}</em></div>
+            <div class="cf-gallery-cap"><span>On the table</span><em data-cf-caption aria-live="polite">${esc(heroSlides[0].title)}</em></div>
             <div class="cf-plate-dots" role="group" aria-label="Choose a featured dish"></div>
             <button class="cf-round cf-round-prev" type="button" aria-label="Previous featured dish">${ico("left")}</button>
             <button class="cf-round cf-round-next" type="button" aria-label="Next featured dish">${ico("right")}</button>
@@ -179,7 +179,7 @@ function markup() {
           <div class="cf-cta">
             <h2 id="cf-cta-title">Handa na ba tayo?</h2>
             <p>Tell us your date, your guests, and your favorites — we'll take care of the rest.</p>
-            <div class="cf-cta-actions"><a class="cf-btn cf-btn-maroon" href="/booking">Book an event</a></div>
+            <div class="cf-cta-actions"><a class="cf-btn cf-btn-maroon" href="/booking">Book an Event</a></div>
           </div>
         </div>
       </section>
@@ -196,9 +196,9 @@ function markup() {
           </div>
           <nav class="cf-foot-links" aria-label="Footer links">
             <a href="/packages">Packages</a>
-            <a href="/booking">Book an event</a>
+            <a href="/booking">Book an Event</a>
             <a href="/track-booking">Track a booking</a>
-            <a href="/login">Sign in</a>
+            ${user ? '<a href="/account">My account</a>' : '<a href="/login">Sign in</a>'}
           </nav>
         </div>
         <div class="cf-foot-bottom"><span>© ${new Date().getFullYear()} JMFoodies. All rights reserved.</span></div>
@@ -231,11 +231,38 @@ function wireSlider() {
   const slider = document.querySelector('[data-cf-slider]');
   if (!slider) return;
   const track = slider.querySelector('.cf-slide-track');
-  if (!track) return;
+  const caption = slider.querySelector('[data-cf-caption]');
+  const dotsWrap = slider.querySelector('.cf-plate-dots');
+  if (!track || !dotsWrap) return;
 
-  track.innerHTML = slides.map((slide, index) => `<figure class="cf-slide" data-slide="${index}">
+  track.innerHTML = slides.map((slide, index) => `<figure class="cf-slide" data-slide="${index}" ${index === 0 ? 'aria-current="true"' : ''}>
     <img src="${slide.image}" alt="${esc(slide.alt)}" loading="${index === 0 ? 'eager' : 'lazy'}" decoding="async">
   </figure>`).join('');
+
+  dotsWrap.innerHTML = slides.map((slide, index) => `<button type="button" class="cf-dot" data-slide="${index}" aria-label="Show ${esc(slide.title)}" aria-pressed="${index === 0 ? 'true' : 'false'}"></button>`).join('');
+
+  let active = 0;
+  const setActive = index => {
+    active = (index + slides.length) % slides.length;
+    track.querySelectorAll('.cf-slide').forEach((s, i) => s.toggleAttribute('aria-current', i === active));
+    dotsWrap.querySelectorAll('.cf-dot').forEach((d, i) => d.setAttribute('aria-pressed', String(i === active)));
+    if (caption) caption.textContent = slides[active].title;
+    slider.setAttribute('aria-label', `Featured JMFoodies dishes — ${slides[active].title}`);
+  };
+
+  dotsWrap.addEventListener('click', e => {
+    const btn = e.target.closest('.cf-dot');
+    if (!btn) return;
+    setActive(Number(btn.dataset.slide));
+  });
+  slider.querySelector('.cf-round-prev')?.addEventListener('click', () => setActive(active - 1));
+  slider.querySelector('.cf-round-next')?.addEventListener('click', () => setActive(active + 1));
+  slider.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
+    else if (e.key === 'End') { e.preventDefault(); setActive(slides.length - 1); }
+  });
 }
 function wireBooker() {
   const booker = document.querySelector('[data-cf-booker]');
@@ -376,9 +403,15 @@ async function loadPackages() {
       : '<p class="cf-empty">No packages are published yet. Please check back soon.</p>';
 }
 
-export async function renderHomePage() {
-  app.innerHTML = markup();
+export async function renderHomePage(user = null) {
+  app.innerHTML = markup(user);
   wireNav();
+  const signoutBtn = document.querySelector('[data-cf-signout]');
+  signoutBtn?.addEventListener('click', async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    location.href = '/index';
+  });
   wireSlider();
   wireBooker();
   await loadPackages();

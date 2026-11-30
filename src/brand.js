@@ -62,23 +62,3 @@ export function logoMark(size = 40, opts = {}) {
   const decorative = opts.decorative !== false;
   return svg(size, badge(), 'JMFoodies', decorative);
 }
-
-/**
- * Full lockup: badge plus the red ribbon wordmark.
- * @param {number} size rendered pixel size (square)
- * @param {{ decorative?: boolean }} [opts] decorative defaults to false
- */
-export function logoFull(size = 96, opts = {}) {
-  const decorative = opts.decorative === true;
-  const ribbon = `
-    <g>
-      <path d="M8 88 q56 10 112 0 v20 q-56 10 -112 0 z" fill="${RED}"/>
-      <path d="M12 94 q52 8 104 0" fill="none" stroke="${WHITE}" stroke-width="1.4" opacity=".75"/>
-      <text x="56" y="104" text-anchor="middle" font-family="DM Sans, Segoe UI, sans-serif"
-            font-size="15" font-weight="700" letter-spacing="1.2" fill="${GOLD}">JMFoodies</text>
-      <text x="112" y="110" text-anchor="end" font-family="DM Sans, Segoe UI, sans-serif"
-            font-size="7.5" font-style="italic" fill="${WHITE}">snack bar</text>
-    </g>`;
-
-  return svg(size, badge() + ribbon, 'JMFoodies snack bar', decorative);
-}

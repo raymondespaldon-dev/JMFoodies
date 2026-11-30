@@ -12,7 +12,7 @@ test.describe('booking path', () => {
     await page.fill('input[name="email"]', email);
     await page.fill('input[name="password"]', password);
     await page.click('#authform button[type="submit"], #authform .btn');
-    await page.waitForURL(/\/(index|packages|booking|admin\/dashboard)/, { timeout: 15_000 });
+    await page.waitForURL(/\/(index|packages|booking|my-bookings|admin\/dashboard)/, { timeout: 15_000 });
     if (page.url().includes('admin/dashboard')) {
       test.skip(true, 'E2E account is an admin; booking path needs a customer account');
     }

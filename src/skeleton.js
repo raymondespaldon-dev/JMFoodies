@@ -43,9 +43,3 @@ const KINDS = { stats, table, cards, rows, form, summary, panel, line: () => lin
 export function skeleton(kind = 'panel') {
   return (KINDS[kind] || panel)();
 }
-
-export function setSkeleton(selector, kind) {
-  const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
-  if (el) el.innerHTML = skeleton(kind);
-  return el;
-}

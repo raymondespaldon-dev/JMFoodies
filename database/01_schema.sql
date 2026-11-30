@@ -137,7 +137,28 @@ create table public.availability (
  created_at timestamptz not null default now(),
  check(end_time is null or start_time is null or end_time>start_time)
 );
-create table public.business_settings (
+-- Multi-image galleries (D1=b): junction tables for package and food-item images.
+-- `image_url` on packages/food_items remains the "cover" image for backward
+-- compat; the gallery lives here. sort_order controls display order.
+create table public.package_images (
+  id uuid primary key default gen_random_uuid(),
+  package_id uuid not null references public.packages(id) on delete cascade,
+  url text not null,
+  alt text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index package_images_package_idx on public.package_images(package_id, sort_order);
+
+create table public.food_item_images (
+  id uuid primary key default gen_random_uuid(),
+  food_item_id uuid not null references public.food_items(id) on delete cascade,
+  url text not null,
+  alt text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index food_item_images_item_idx on public.food_item_images(food_item_id, sort_order);
  key text primary key,
  value jsonb not null default '{}'::jsonb,
  updated_at timestamptz not null default now()
