@@ -137,7 +137,28 @@ create table public.availability (
  created_at timestamptz not null default now(),
  check(end_time is null or start_time is null or end_time>start_time)
 );
-create table public.business_settings (
+-- Multi-image galleries (D1=b): junction tables for package and food-item images.
+-- `image_url` on packages/food_items remains the "cover" image for backward
+-- compat; the gallery lives here. sort_order controls display order.
+create table public.package_images (
+  id uuid primary key default gen_random_uuid(),
+  package_id uuid not null references public.packages(id) on delete cascade,
+  url text not null,
+  alt text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index package_images_package_idx on public.package_images(package_id, sort_order);
+
+create table public.food_item_images (
+  id uuid primary key default gen_random_uuid(),
+  food_item_id uuid not null references public.food_items(id) on delete cascade,
+  url text not null,
+  alt text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index food_item_images_item_idx on public.food_item_images(food_item_id, sort_order);
  key text primary key,
  value jsonb not null default '{}'::jsonb,
  updated_at timestamptz not null default now()
@@ -147,3 +168,36 @@ create index bookings_event_date_idx on public.bookings(event_date);
 create index bookings_status_idx on public.bookings(status);
 create index food_items_category_idx on public.food_items(category_id);
 create index booking_food_booking_idx on public.booking_food_items(booking_id);
+
+create table public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  booking_id uuid,
+  cancellation_request_id uuid,
+  title text not null,
+  message text not null,
+  type text not null default 'info',
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table public.booking_cancellation_requests (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  customer_id uuid not null references auth.users(id) on delete cascade,
+  reason text not null,
+  status text not null default 'pending' check(status in ('pending','approved','rejected')),
+  admin_note text,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index notifications_user_idx on public.notifications(user_id);
+create index notifications_read_idx on public.notifications(user_id, is_read);
+create index cancellation_requests_booking_idx on public.booking_cancellation_requests(booking_id);
+create index cancellation_requests_customer_idx on public.booking_cancellation_requests(customer_id);
+create index cancellation_requests_status_idx on public.booking_cancellation_requests(status);
+
+-- FKs added after both tables exist (notifications references booking_cancellation_requests).
+alter table public.notifications add constraint notifications_booking_id_fkey foreign key (booking_id) references public.bookings(id) on delete set null;
+alter table public.notifications add constraint notifications_cancellation_request_id_fkey foreign key (cancellation_request_id) references public.booking_cancellation_requests(id) on delete set null;
