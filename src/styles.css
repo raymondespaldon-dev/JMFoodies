@@ -4783,3 +4783,125 @@ body:has(.reg-page) #app {
 @media (max-width: 560px) {
     .report-filters { grid-template-columns: 1fr; }
 }
+
+
+/* UCIMS-style horizontal header + year/month drill-down (JMFoodies theme) */
+.uc-dp-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.uc-dp-title-btn {
+    border: 0;
+    background: transparent;
+    color: var(--uc-ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .14s ease, color .14s ease;
+}
+.uc-dp-title-btn:hover {
+    background: var(--uc-primary-soft);
+    color: var(--uc-primary-dark);
+}
+.uc-dp-title-btn:focus-visible {
+    outline: 3px solid rgba(121, 21, 39, .3);
+    outline-offset: 1px;
+}
+.uc-dp-mode-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 2px;
+}
+.uc-dp-mode-grid[hidden],
+.uc-dp-weekdays[hidden],
+.uc-dp-grid[hidden] {
+    display: none;
+}
+.uc-dp-cell {
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    border-radius: 10px;
+    color: var(--uc-ink);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease, box-shadow .12s ease;
+}
+.uc-dp-cell:hover:not(:disabled) {
+    background: var(--uc-primary-soft);
+    color: var(--uc-primary-dark);
+}
+.uc-dp-cell.is-current:not(.is-selected) {
+    box-shadow: inset 0 0 0 1.5px #c9a9b0;
+    color: var(--uc-primary);
+}
+.uc-dp-cell.is-selected,
+.uc-dp-cell.is-selected:hover {
+    background: var(--uc-primary);
+    color: #fff;
+    box-shadow: none;
+}
+.uc-dp-cell:disabled {
+    color: #dcd5d7;
+    cursor: not-allowed;
+    background: transparent;
+}
+.uc-dp-cell:focus-visible {
+    outline: 3px solid rgba(121, 21, 39, .3);
+    outline-offset: 1px;
+}
+
+
+/* Horizontal picker mode — title left, chevrons right, Remove / Done footer */
+.uc-dp-panel .uc-dp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.uc-dp-navs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.uc-dp-footer .uc-dp-remove,
+.uc-dp-footer .uc-dp-confirm {
+    flex: 1 1 0;
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background .14s ease, opacity .14s ease;
+}
+.uc-dp-footer .uc-dp-remove {
+    background: var(--uc-primary-quiet);
+    color: var(--uc-muted);
+}
+.uc-dp-footer .uc-dp-remove:hover {
+    background: #e9e1e3;
+    color: var(--uc-primary-dark);
+}
+.uc-dp-footer .uc-dp-confirm {
+    background: var(--uc-primary);
+    color: #fff;
+}
+.uc-dp-footer .uc-dp-confirm:hover:not(:disabled) {
+    background: var(--uc-primary-dark);
+}
+.uc-dp-footer .uc-dp-confirm:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+}

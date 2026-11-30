@@ -19,7 +19,7 @@
 // EVENT_DATE_PAST). No other rule — notice period, cut-off, blackout dates —
 // is faked here.
 
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
@@ -60,7 +60,7 @@ function shiftMonth(date, months) {
   return new Date(target.getFullYear(), target.getMonth(), Math.min(date.getDate(), daysInTarget));
 }
 
-const chevron = direction => `<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M${direction === 'prev' ? 15 : 9} 6l6 6-6 6"/></svg>`;
+const chevron = direction => `<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M${direction === 'prev' ? 15 : 9} 6l${direction === 'prev' ? '-6 6 6' : '6 6-6'} 6"/></svg>`;
 
 const iconX = '<svg viewBox="0 0 24 24" aria-hidden="true" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
@@ -83,6 +83,7 @@ export function mountDatePicker(trigger, options = {}) {
   const startView = parseISO(options.view) || new Date();
   let view = startOfMonth(parseISO(draft) || startView);
   let focused = draft || options.view || min;
+  let mode = 'days'; // 'days' | 'months' | 'years'
   let panel = null;
 
   const minDate = parseISO(min) ? startOfDay(parseISO(min)) : null;
@@ -100,16 +101,21 @@ export function mountDatePicker(trigger, options = {}) {
     el.setAttribute('aria-label', 'Choose event date');
     el.innerHTML = `
       <div class="uc-dp-head">
-        <button type="button" class="uc-dp-nav" data-nav="-1" aria-label="Previous month">${chevron('prev')}</button>
-        <span class="uc-dp-title" aria-live="polite"></span>
-        <button type="button" class="uc-dp-nav" data-nav="1" aria-label="Next month">${chevron('next')}</button>
+        <span class="uc-dp-title-row" aria-live="polite">
+          <button type="button" class="uc-dp-title-btn" data-drill="months" aria-label="Choose month"></button>
+          <button type="button" class="uc-dp-title-btn" data-drill="years" aria-label="Choose year"></button>
+        </span>
+        <span class="uc-dp-navs">
+          <button type="button" class="uc-dp-nav" data-nav="-1" aria-label="Previous month">${chevron('prev')}</button>
+          <button type="button" class="uc-dp-nav" data-nav="1" aria-label="Next month">${chevron('next')}</button>
+        </span>
       </div>
+      <div class="uc-dp-mode-grid" hidden></div>
       <div class="uc-dp-weekdays" aria-hidden="true">${WEEKDAYS.map(day => `<span>${day}</span>`).join('')}</div>
       <div class="uc-dp-grid" role="grid" aria-label="Event date"></div>
       <div class="uc-dp-footer">
-        <button type="button" class="uc-dp-cancel">Cancel</button>
-        <span class="uc-dp-selection is-empty"><span>No date selected</span></span>
-        <button type="button" class="uc-dp-confirm" disabled>Select</button>
+        <button type="button" class="uc-dp-remove">Remove</button>
+        <button type="button" class="uc-dp-confirm" disabled>Done</button>
       </div>`;
     return el;
   }
@@ -156,18 +162,48 @@ export function mountDatePicker(trigger, options = {}) {
   }
 
   function renderFooter() {
-    const pill = panel.querySelector('.uc-dp-selection');
-    const confirm = panel.querySelector('.uc-dp-confirm');
-    const human = formatHuman(draft);
-    pill.classList.toggle('is-empty', !human);
-    pill.innerHTML = human
-      ? `<span>${human}</span><button type="button" class="uc-dp-selection-clear" aria-label="Clear selected date">${iconX}</button>`
-      : '<span>No date selected</span>';
-    confirm.disabled = !draft;
+    panel.querySelector('.uc-dp-confirm').disabled = !draft;
+  }
+
+  function renderModeGrid() {
+    const wrap = panel.querySelector('.uc-dp-mode-grid');
+    const weekdays = panel.querySelector('.uc-dp-weekdays');
+    const grid = panel.querySelector('.uc-dp-grid');
+    const isDays = mode === 'days';
+
+    weekdays.hidden = !isDays;
+    grid.hidden = !isDays;
+    wrap.hidden = isDays;
+    if (isDays) return;
+
+    const today = new Date();
+    const picked = parseISO(draft) || view;
+    let cellsHtml;
+    if (mode === 'months') {
+      cellsHtml = MONTHS.map((name, i) => {
+        const cls = ['uc-dp-cell'];
+        if (picked.getMonth() === i) cls.push('is-selected');
+        if (today.getMonth() === i) cls.push('is-current');
+        return `<button type="button" class="${cls.join(' ')}" data-pick-month="${i}">${name}</button>`;
+      }).join('');
+    } else {
+      const base = Math.floor(view.getFullYear() / 12) * 12;
+      cellsHtml = Array.from({ length: 12 }, (_, i) => {
+        const year = base + i;
+        const cls = ['uc-dp-cell'];
+        if (picked.getFullYear() === year) cls.push('is-selected');
+        if (today.getFullYear() === year) cls.push('is-current');
+        const disabled = minDate && year < minDate.getFullYear();
+        return `<button type="button" class="${cls.join(' ')}" data-pick-year="${year}" ${disabled ? 'disabled' : ''}>${year}</button>`;
+      }).join('');
+    }
+    wrap.innerHTML = cellsHtml;
   }
 
   function render() {
-    panel.querySelector('.uc-dp-title').textContent = `${MONTHS[view.getMonth()]} ${view.getFullYear()}`;
+    panel.querySelector('[data-drill="months"]').textContent = MONTHS[view.getMonth()].slice(0, 3);
+    panel.querySelector('[data-drill="years"]').textContent = view.getFullYear();
+    renderModeGrid();
     renderGrid();
     renderFooter();
   }
@@ -206,14 +242,49 @@ export function mountDatePicker(trigger, options = {}) {
   }
 
   function onPanelClick(event) {
+    const drill = event.target.closest('[data-drill]');
+    if (drill) {
+      mode = drill.dataset.drill;
+      render();
+      panel.querySelector('.uc-dp-mode-grid .uc-dp-cell:not(:disabled)')?.focus();
+      return;
+    }
+
+    const pickMonth = event.target.closest('[data-pick-month]');
+    if (pickMonth) {
+      view = new Date(view.getFullYear(), Number(pickMonth.dataset.pickMonth), 1);
+      mode = 'days';
+      focused = toISO(view);
+      render();
+      return;
+    }
+
+    const pickYear = event.target.closest('[data-pick-year]');
+    if (pickYear) {
+      view = new Date(Number(pickYear.dataset.pickYear), view.getMonth(), 1);
+      mode = 'months';
+      focused = toISO(view);
+      render();
+      panel.querySelector('.uc-dp-mode-grid .uc-dp-cell:not(:disabled)')?.focus();
+      return;
+    }
+
     const nav = event.target.closest('[data-nav]');
     if (nav) {
-      view = new Date(view.getFullYear(), view.getMonth() + Number(nav.dataset.nav), 1);
+      const step = Number(nav.dataset.nav);
+      if (mode === 'years') {
+        view = new Date(view.getFullYear() + step * 12, view.getMonth(), 1);
+      } else if (mode === 'months') {
+        view = new Date(view.getFullYear() + step, view.getMonth(), 1);
+      } else {
+        view = new Date(view.getFullYear(), view.getMonth() + step, 1);
+      }
       const target = new Date(view.getFullYear(), view.getMonth(), 1);
       if (minDate && target < minDate) target.setDate(minDate.getDate());
       focused = toISO(target);
       render();
-      panel.querySelector('.uc-dp-grid .uc-dp-day:not(:disabled)')?.focus();
+      if (mode === 'days') panel.querySelector('.uc-dp-grid .uc-dp-day:not(:disabled)')?.focus();
+      else panel.querySelector('.uc-dp-mode-grid .uc-dp-cell:not(:disabled)')?.focus();
       return;
     }
 
@@ -228,15 +299,10 @@ export function mountDatePicker(trigger, options = {}) {
       return;
     }
 
-    if (event.target.closest('.uc-dp-selection-clear')) {
+    if (event.target.closest('.uc-dp-remove')) {
       draft = '';
-      render();
-      panel.querySelector('.uc-dp-grid .uc-dp-day:not(:disabled)')?.focus();
-      return;
-    }
-
-    if (event.target.closest('.uc-dp-cancel')) {
-      draft = committed;
+      committed = '';
+      onChange('');
       render();
       close();
       return;
@@ -307,6 +373,7 @@ export function mountDatePicker(trigger, options = {}) {
 
   function open() {
     if (panel) return;
+    mode = 'days';
     committed = parseISO(committed) ? committed : '';
     draft = committed;
     focused = draft || (options.view || (minDate ? toISO(minDate) : todayISO()));
@@ -332,6 +399,7 @@ export function mountDatePicker(trigger, options = {}) {
 
   function close(restoreFocus = true) {
     if (!panel) return;
+    mode = 'days';
     panel.remove();
     panel = null;
     trigger.setAttribute('aria-expanded', 'false');
