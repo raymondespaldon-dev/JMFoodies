@@ -69,20 +69,10 @@ const ICONS = {
 
 const ico = (name, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
 
-const categoryPills = [
-  ['Event catering', 'cloche', '/booking'],
-  ['Food packages', 'tray', '#packages'],
-  ['Booking updates', 'calendar', '/track-booking'],
-  ['Party trays', 'platter', '/packages'],
-  ['Desserts', 'cake', '/packages']
-];
+
 
 function packageCard(pkg) {
-  const art = pkg.image_url
-    ? `<div class="cf-pkg-art"><img src="${esc(pkg.image_url)}" alt="" loading="lazy"></div>`
-    : '';
   return `<article class="cf-pkg">
-    ${art}
     <div class="cf-pkg-body">
       <p class="cf-pkg-kicker">${pkg.minimum_guests ? `${esc(pkg.minimum_guests)} guest minimum` : 'Menu collection'}</p>
       <h3>${esc(pkg.name)}</h3>
@@ -129,7 +119,7 @@ function markup() {
               <a class="cf-btn cf-btn-ghost" href="#services">See what we do</a>
             </div>
           </div>
-          <div class="cf-gallery" data-cf-slider role="region" aria-roledescription="carousel" aria-label="Featured JMFoodies dishes" tabindex="0">
+          <div class="cf-gallery" data-cf-slider aria-label="Featured JMFoodies dishes">
             <div class="cf-slide-track"></div>
             <div class="cf-gallery-cap"><span>On the table</span><em data-cf-caption>${esc(heroSlides[0].title)}</em></div>
             <div class="cf-plate-dots" role="group" aria-label="Choose a featured dish"></div>
@@ -241,58 +231,12 @@ function wireSlider() {
   const slider = document.querySelector('[data-cf-slider]');
   if (!slider) return;
   const track = slider.querySelector('.cf-slide-track');
-  const dots = slider.querySelector('.cf-plate-dots');
-  const caption = slider.querySelector('[data-cf-caption]');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (!track) return;
 
-  track.innerHTML = slides.map((slide, index) => `<figure class="cf-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}">
+  track.innerHTML = slides.map((slide, index) => `<figure class="cf-slide" data-slide="${index}">
     <img src="${slide.image}" alt="${esc(slide.alt)}" loading="${index === 0 ? 'eager' : 'lazy'}" decoding="async">
   </figure>`).join('');
-
-  dots.innerHTML = slides.map((slide, index) => `<button type="button" class="cf-dot${index === 0 ? ' is-active' : ''}" data-slide-to="${index}" aria-label="Show ${esc(slide.title)}" aria-pressed="${index === 0}"></button>`).join('');
-
-  let active = 0;
-  let timer;
-
-  const show = index => {
-    const next = (index + slides.length) % slides.length;
-    if (next === active) return;
-    track.querySelectorAll('.cf-slide').forEach((slide, slideIndex) => slide.classList.toggle('is-active', slideIndex === next));
-    dots.querySelectorAll('.cf-dot').forEach((dot, dotIndex) => {
-      const isActive = dotIndex === next;
-      dot.classList.toggle('is-active', isActive);
-      dot.setAttribute('aria-pressed', String(isActive));
-    });
-    if (caption) caption.textContent = slides[next].title;
-    active = next;
-  };
-
-  const stop = () => clearInterval(timer);
-  const start = () => {
-    stop();
-    if (!reducedMotion.matches) timer = window.setInterval(() => show(active + 1), 5400);
-  };
-
-  slider.querySelector('.cf-round-prev')?.addEventListener('click', () => { show(active - 1); start(); });
-  slider.querySelector('.cf-round-next')?.addEventListener('click', () => { show(active + 1); start(); });
-  dots.addEventListener('click', event => {
-    const dot = event.target.closest('[data-slide-to]');
-    if (!dot) return;
-    show(Number(dot.dataset.slideTo));
-    start();
-  });
-  slider.addEventListener('mouseenter', stop);
-  slider.addEventListener('mouseleave', start);
-  slider.addEventListener('focusin', stop);
-  slider.addEventListener('focusout', event => { if (!slider.contains(event.relatedTarget)) start(); });
-  slider.addEventListener('keydown', event => {
-    if (event.key === 'ArrowLeft') { event.preventDefault(); show(active - 1); start(); }
-    if (event.key === 'ArrowRight') { event.preventDefault(); show(active + 1); start(); }
-  });
-
-  start();
 }
-
 function wireBooker() {
   const booker = document.querySelector('[data-cf-booker]');
   if (!booker) return;
