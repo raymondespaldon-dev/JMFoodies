@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [Espaldon, main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+      E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - name: Production-URL guard (fail closed)
+        if: env.SUPABASE_DB_URL != ''
+        run: |
+          set -euo pipefail
+          db_url="${SUPABASE_DB_URL}"
+          app_url="${VITE_SUPABASE_URL:-}"
+          case "$db_url" in
+            *prod*|*production*|*PROD*)
+              echo "::error::SUPABASE_DB_URL looks like a production URL; refusing to run DB tests"
+              exit 1
+              ;;
+          esac
+          if [ -n "$app_url" ]; then
+            app_ref="$(printf '%s' "$app_url" | sed -E 's#https?://([^.]+)\.supabase\.co.*#\1#')"
+            if [ -n "$app_ref" ] && [ "$app_ref" != "$app_url" ]; then
+              if printf '%s' "$db_url" | grep -qF "$app_ref"; then
+                echo "::error::SUPABASE_DB_URL references the production project ref ($app_ref); refusing"
+                exit 1
+              fi
+            fi
+          fi
+          echo "Production-URL guard passed: DB URL treated as staging/non-production."
+
+      - name: Database tests (staging only)
+        if: env.SUPABASE_DB_URL != ''
+        run: |
+          set -o pipefail
+          npm run test:db | tee /tmp/db-test.log
+          grep -q '\[test:db\] 26/26 passed' /tmp/db-test.log
+
+      - name: Install Playwright browser
+        if: env.E2E_TEST_EMAIL != '' && env.E2E_TEST_PASSWORD != ''
+        run: npx playwright install --with-deps chromium
+      - name: E2E tests (customer booking path)
+        if: env.E2E_TEST_EMAIL != '' && env.E2E_TEST_PASSWORD != ''
+        run: npm run test:e2e
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
