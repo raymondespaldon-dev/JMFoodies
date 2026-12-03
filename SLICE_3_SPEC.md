@@ -336,8 +336,8 @@ A naive `SECURITY DEFINER` function can be hazardous if it executes with superus
 3. **Hard Status Binding:** `status` is hardcoded to `'pending'`. A customer cannot create an `'approved'` or `'confirmed'` booking.
 4. **Data Isolation:** The function only inserts one row in `public.bookings` and its associated items in `public.booking_food_items`. It never updates or reads records belonging to other customers.
 5. **No Weakening of Existing Policies:**
-   - Existing table RLS on `bookings` (`customer read own bookings`, `customer create own booking`) and `booking_food_items` remain active.
-   - Even if direct table insert permissions for `authenticated` are retained or tightened in the future, the RPC encapsulates all business and pricing logic.
+   - Existing table RLS on `bookings` (`customer read own bookings`) and `booking_food_items` (`customer read own booking food`) remain active; RLS stays enabled on every table and no `using (true)` is added.
+   - **No customer direct insert (B1, security blocker).** The customer insert policies `customer create own booking`, `customer add own booking food` and `customer add own booking services` are dropped, and table-level `INSERT` on `public.bookings`, `public.booking_food_items` and `public.booking_services` is revoked from `anon`/`authenticated`. `INSERT` is available only to the table owner, i.e. the `SECURITY DEFINER` `create_booking` / `update_booking` RPCs (`database/03_policies.sql`, `database/05_booking_rpc.sql`, `database/06_price_guard.sql`). The RPC encapsulates all business and pricing logic; a raw `INSERT` with tampered prices is rejected (SQLSTATE `42501`) and persists nothing. See `database/tests/29_direct_insert_tamper.sql`.
 
 ---
 
@@ -471,7 +471,7 @@ It verified the contract against the schema and the existing triggers. It did **
 
 | From Status | To Status | Authorized Actor | Current Enforcement Location | Target Authoritative Enforcement | Audit / Side Effects |
 |---|---|---|---|---|---|
-| *(new)* | `pending` | Customer (via RPC) | `public.create_booking` (`05_booking_rpc.sql:356`); direct customer `INSERT` removed (`03_policies.sql:34`) | `public.create_booking` only | `booking_status_log` (`02_functions.sql:33-34,67`) inserts initial `pending` row |
+| *(new)* | `pending` | Customer (via RPC) | `public.create_booking` (`05_booking_rpc.sql:356`); direct customer `INSERT` removed (`03_policies.sql`, B1 block; `customer create own booking` dropped, `INSERT` revoked from `anon`/`authenticated`) | `public.create_booking` only | `booking_status_log` (`02_functions.sql:33-34,67`) inserts initial `pending` row |
 | `pending` | `confirmed` | Admin | `adminBookings` direct `UPDATE` (`src/main.js:1520`) + `"admin update bookings"` (`03_policies.sql:35`) | DB `BEFORE UPDATE` state-machine trigger or admin transition RPC (`02_functions.sql`) | `booking_status_log` logs `old_status → new_status`, `auth.uid()`, `admin_notes` |
 | `confirmed` | `completed` | Admin | `adminBookings` direct `UPDATE` (`src/main.js:1520`) | DB `BEFORE UPDATE` state-machine trigger or admin transition RPC (`02_functions.sql`) | `booking_status_log` logs transition |
 | `pending` / `confirmed` *(see OD-1 for `under_review`, `approved`)* | `cancelled` | Admin (via cancellation review or direct admin cancel) | `public.review_booking_cancellation_request` (`02_functions.sql:124-138`) allows `pending`, `under_review`, `approved`, `confirmed`; `adminBookings` (`src/main.js:1520`) allows direct `UPDATE` without reason | `review_booking_cancellation_request` + DB state-machine trigger / admin cancel RPC requiring reason (`VIBE_CODING_OS.md:525`) | `booking_status_log` logs transition + reason; `review_booking_cancellation_request` notifies customer (`02_functions.sql:149-184`) |

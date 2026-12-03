@@ -11,7 +11,7 @@ A catering booking system. Vite 7 + vanilla JS (no framework) + Supabase (Auth, 
 ## Non-negotiable rules
 
 1. **Never let the browser decide the price.**
-   `src/main.js` currently computes the booking total client-side (`:283`) and writes it. Any new code must have the server recompute the price from `packages` + `package_food_items` + `food_items`. A payload price field is a hint for display only, never authority.
+   The browser never writes price columns and never inserts bookings directly. Booking creation happens only through the `SECURITY DEFINER` `create_booking` RPC (fixed `search_path`, caller-bound `customer_id`, `revoke ... from anon` + `grant execute ... to authenticated`, one atomic transaction for `bookings` + `booking_food_items`); `INSERT` on `public.bookings`, `public.booking_food_items` and `public.booking_services` is revoked from `anon`/`authenticated` (customer direct-insert policies removed; RLS stays on, no `using (true)`). The server recomputes the price from `packages` + `package_food_items` + `food_items`. A payload price field is a hint for display only, never authority.
 
 2. **Never write a booking in two requests.**
    Booking + `booking_food_items` must land atomically in one server transaction. If the second write fails, the first must not persist.

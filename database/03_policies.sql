@@ -40,14 +40,23 @@ create policy "admin manage alternatives" on public.food_alternatives for all us
 create policy "public read active services" on public.additional_services for select using(is_active or public.is_admin());
 create policy "admin manage services" on public.additional_services for all using(public.is_admin()) with check(public.is_admin());
 create policy "customer read own bookings" on public.bookings for select using(customer_id=auth.uid() or public.is_admin());
-create policy "customer create own booking" on public.bookings for insert with check(customer_id=auth.uid() and status='pending');
+-- B1: no customer direct insert. Booking creation happens only inside the
+-- SECURITY DEFINER create_booking RPC (server-side price recompute + atomic
+-- booking + booking_food_items in one transaction). The former
+-- "customer create own booking" insert policy is removed; see revoke below.
 create policy "admin update bookings" on public.bookings for update using(public.is_admin()) with check(public.is_admin());
 create policy "customer update own pending booking" on public.bookings for update using(customer_id=auth.uid() and status in ('pending','under_review')) with check(customer_id=auth.uid() and status in ('pending','under_review'));
 create policy "customer read own booking food" on public.booking_food_items for select using(exists(select 1 from public.bookings b where b.id=booking_id and (b.customer_id=auth.uid() or public.is_admin())));
-create policy "customer add own booking food" on public.booking_food_items for insert with check(exists(select 1 from public.bookings b where b.id=booking_id and b.customer_id=auth.uid() and b.status='pending'));
+-- B1: no direct insert of booking menu snapshots; only the SECURITY DEFINER
+-- create_booking/update_booking RPCs write booking_food_items atomically.
+-- The former "customer add own booking food" insert policy is removed; the
+-- "admin manage booking food" UPDATE/DELETE rights are unaffected, but INSERT
+-- is revoked from authenticated (see revoke below) so admins cannot bypass
+-- server-side price snapshots either.
 create policy "admin manage booking food" on public.booking_food_items for all using(public.is_admin()) with check(public.is_admin());
 create policy "customer read own booking services" on public.booking_services for select using(exists(select 1 from public.bookings b where b.id=booking_id and (b.customer_id=auth.uid() or public.is_admin())));
-create policy "customer add own booking services" on public.booking_services for insert with check(exists(select 1 from public.bookings b where b.id=booking_id and b.customer_id=auth.uid()));
+-- B1: no direct insert of booking services; former "customer add own booking
+-- services" insert policy removed; INSERT revoked from authenticated below.
 create policy "admin manage booking services" on public.booking_services for all using(public.is_admin()) with check(public.is_admin());
 create policy "customer read own status history" on public.booking_status_history for select using(exists(select 1 from public.bookings b where b.id=booking_id and (b.customer_id=auth.uid() or public.is_admin())));
 create policy "admin read availability" on public.availability for select using(public.is_admin());
@@ -69,3 +78,22 @@ create policy "admin manage notifications" on public.notifications for all using
 create policy "customer read own cancellation requests" on public.booking_cancellation_requests for select using(customer_id = auth.uid() or public.is_admin());
 create policy "Customers request cancellation" on public.booking_cancellation_requests for insert with check(customer_id = auth.uid() and status = 'pending' and admin_note is null and reviewed_at is null and exists (select 1 from public.bookings b where b.id = booking_cancellation_requests.booking_id and b.customer_id = auth.uid() and b.status in ('pending','under_review','approved','confirmed')));
 create policy "admin manage cancellation requests" on public.booking_cancellation_requests for all using(public.is_admin()) with check(public.is_admin());
+
+-- B1 (security blocker, Slice 3 hardening): no customer direct insert.
+-- Booking + menu snapshots are written ONLY inside the SECURITY DEFINER
+-- public.create_booking / public.update_booking RPCs (fixed search_path,
+-- caller-bound customer_id, server-recomputed price from the catalog
+-- (packages.price_per_person + sum(food_items.extra_price); package_categories
+-- gates selection; package_food_items carries curated defaults, not price
+-- authority per SLICE_3_SPEC §2.3/§4a), one atomic transaction).
+-- RLS stays enabled on every table and no `using(true)` is added.
+-- 1) drop the customer insert policies (kept idempotent for re-runs / upgrades).
+drop policy if exists "customer create own booking" on public.bookings;
+drop policy if exists "customer add own booking food" on public.booking_food_items;
+drop policy if exists "customer add own booking services" on public.booking_services;
+-- 2) revoke table-level INSERT from anon + authenticated. The table owner keeps
+--    INSERT (and the SECURITY DEFINER RPCs run as owner), so create_booking /
+--    update_booking remain the only writers. Select/update rights are untouched.
+revoke insert on public.bookings from anon, authenticated;
+revoke insert on public.booking_food_items from anon, authenticated;
+revoke insert on public.booking_services from anon, authenticated;
