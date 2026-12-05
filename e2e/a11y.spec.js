@@ -117,7 +117,7 @@ test.describe('conformance — customer booking surface', () => {
     // custom-select native element is excluded: its duplicate tab stop is a
     // known gap below.
     const controls = page.locator(
-      '#bookingform input:not(.cs-native), #bookingform textarea'
+      '#bookingform input:not(.cs-native):not([type="hidden"]), #bookingform textarea'
     );
     const count = await controls.count();
     expect(count).toBeGreaterThan(8);

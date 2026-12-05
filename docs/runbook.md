@@ -1,7 +1,7 @@
 # JMFoodies — Operator Runbook (REFRESHED — Slice 3 merged)
 
-**Branch:** `feat/booking-hardening` (tip: `a6be92b`)
-**Status:** Merged and review **SHIP** (no P0/P1). SQL tests executed against staging DB — **30/30 PASS** (`npm run test:db`); E2E booking path **23 passed**; build green.
+**Branch:** docs reconciliation against `SLICE_3_SPEC.md` + code (Slice 3 branch baseline was `feat/booking-hardening`; this repo's working branch is `work`)
+**Status:** Merged and review **SHIP** (no P0/P1). SQL tests executed against staging DB — **31/31 PASS** (`npm run test:db`); E2E booking path **23 passed**; build green.
 
 ## 1. Prerequisites
 - Node.js 20+, npm
@@ -22,7 +22,7 @@ If 5173 is occupied (your Laravel project), use `--port 5174`. The `--strictPort
 ```powershell
 npm run build
 ```
-Verified: `vite 7.3.8`, **63 modules**, **16/16 HTML pages** in `dist/`, exit 0.
+Verified: `vite 7.3.8`, **72 modules**, **19/19 HTML pages** in `dist/`, exit 0.
 
 ## 4. Database setup (fresh project)
 In Supabase SQL Editor, run **in this order**:
@@ -34,6 +34,8 @@ In Supabase SQL Editor, run **in this order**:
 6. `database/06_price_guard.sql` - revoke client UPDATE on price columns; apply or the price bypass returns
 7. Re-run `database/02_functions.sql` in full - `review_booking_cancellation_request` now supplies a reason when cancelling, which the status guard requires
 8. `database/07_status_guard.sql` - BEFORE UPDATE OF status guard; apply AFTER step 7
+9. `database/08_financial_management.sql` - `payments` + `expenses` tables + admin-only RLS + payment guard trigger
+10. `database/09_add_package.sql` - `add_package` SECURITY INVOKER RPC (atomic package + categories)
 
 ## 5. Running SQL tests
 ```powershell
@@ -63,7 +65,7 @@ Deploy the `dist/` folder to a static host (Netlify, Vercel, Cloudflare Pages).
 - Staging `SUPABASE_DB_URL` must **not** be committed or deployed
 
 ## 8. Admin page checklist
-All 8 admin pages must be present and functional:
+All 10 admin pages must be present and functional:
 - `/admin/dashboard.html`
 - `/admin/bookings.html`
 - `/admin/packages.html`
@@ -72,6 +74,8 @@ All 8 admin pages must be present and functional:
 - `/admin/settings.html`
 - `/admin/cancellation-requests.html`
 - `/admin/availability.html`
+- `/admin/payments.html`
+- `/admin/expenses.html`
 
 ## 9. Applying schema changes to an existing database (migration)
 The SQL files are written for a **fresh** project. To apply them to a database that already has data, do **not** re-run `01_schema.sql` (it uses `create table` without `if not exists`).
@@ -82,7 +86,7 @@ Safe order for an existing database:
    - New columns: `alter table public.notifications add column if not exists booking_id uuid;` (same for `cancellation_request_id`, `booking_cancellation_requests.reviewed_at`).
    - New policy: `create policy "customer update own pending booking" on public.bookings for update using (...) with check (...);` (skip if it already exists).
    - New function: re-run `database/05_booking_rpc.sql` in full — it uses `create or replace function`, so it is idempotent and safe to re-run.
-3. Re-run `npm run test:db` against staging and confirm `30/30 passed`.
+3. Re-run `npm run test:db` against staging and confirm `31/31 passed`.
 4. Only then point the app at the updated database.
 
 ## 9b. Rollback
@@ -97,11 +101,11 @@ Safe order for an existing database:
 - Full SEO / SSR (the app is client-side rendered)
 
 ## Honest implementation note
-This is a functional foundation, not a fully production-certified catering platform. The `create_booking` RPC now recomputes all prices server-side and writes atomically, and the SQL tests have since been executed against staging — **30/30 PASS** (`npm run test:db`). The security findings in `docs/security-audit.md` are resolved (S3-06 server-side authorization, S3-07 admin search hardening). Before taking live bookings, point the app at the staging database and re-run the suite after any schema or RPC change.
+This is a functional foundation, not a fully production-certified catering platform. The `create_booking` RPC now recomputes all prices server-side and writes atomically, and the SQL tests have since been executed against staging — **31/31 PASS** (`npm run test:db`). The security findings in `docs/security-audit.md` are resolved (S3-06 server-side authorization, S3-07 admin search hardening). Before taking live bookings, point the app at the staging database and re-run the suite after any schema or RPC change.
 
 ## Verify your setup
 ```powershell
-git status                 # clean, on feat/booking-hardening
-npm run build              # green, 16 html files in dist/
+git status                 # clean working tree
+npm run build              # green, 19 html files in dist/
 npm run test:db -- --check # exit 2 until staging SUPABASE_DB_URL is set
 ```

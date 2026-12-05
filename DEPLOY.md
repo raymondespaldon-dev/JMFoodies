@@ -23,7 +23,8 @@ Never put a `service_role` key, DB password, or `SUPABASE_DB_URL` in a frontend 
 1. Create a free Supabase project.
 2. In the SQL Editor, run these in order:
    `database/01_schema.sql`, `02_functions.sql`, `03_policies.sql`,
-   `04_seed.sql`, `05_booking_rpc.sql`.
+   `04_seed.sql`, `05_booking_rpc.sql`, `06_price_guard.sql`,
+   `07_status_guard.sql`, `08_financial_management.sql`, `09_add_package.sql`.
 3. Enable email auth and add your deployed domain to Auth redirect URLs.
 4. Promote one account to admin with the SQL in `docs/runbook.md` §6.
 
@@ -82,9 +83,9 @@ Drift to watch for (keep both columns aligned):
 - [ ] Two `VITE_` env vars set in the host, nothing else.
 - [ ] SQL scripts run in order; admin account promoted.
 - [ ] Custom domain + Auth redirect URL configured.
-- [ ] `npm run build` and `npm run test:db` green (currently 26/26 SQL tests; CI badge on the repo).
+- [ ] `npm run build` and `npm run test:db` green (currently 31/31 SQL tests; CI badge on the repo).
 - [ ] `SUPABASE_DB_URL` secret, if set, points to **staging**, never production.
-  CI enforces this via the production-URL guard (fail closed) and the 26/26 build-count gate.
+  CI enforces this via the production-URL guard (fail closed) and the **31/31 test-count gate** (`grep -q '\[test:db\] 31/31 passed'`), plus a **19-HTML-page build** (`npm run build`).
 
 ## 6. Verifying a deployment
 

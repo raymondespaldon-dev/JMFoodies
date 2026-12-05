@@ -5,8 +5,9 @@ Numbered decisions with context, alternatives, and consequences. One file per de
 | # | Decision | Status | Date |
 |---|---|---|---|
 | 0001 | [Atomic booking RPC](0001-atomic-booking-rpc.md) | accepted | 2026-11-23 |
-| 0002 | [Booking lifecycle state machine & server-authoritative scheduling rules](0002-booking-lifecycle-and-scheduling-rules.md) | proposed | 2026-11-29 |
+| 0002 | [Booking lifecycle state machine & server-authoritative scheduling rules](0002-booking-lifecycle-and-scheduling-rules.md) | accepted | 2026-11-29 |
 | 0003 | [Owner decisions on ambiguous booking rules](0003-owner-decisions-on-booking-rules.md) | accepted | 2026-11-29 |
+| 0004 | [Terminal booking states stay closed](0004-terminal-booking-states.md) | accepted | 2026-12-03 |
 
 ## Format
 

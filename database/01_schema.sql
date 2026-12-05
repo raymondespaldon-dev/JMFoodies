@@ -159,8 +159,10 @@ create table public.food_item_images (
   created_at timestamptz not null default now()
 );
 create index food_item_images_item_idx on public.food_item_images(food_item_id, sort_order);
+
+create table public.business_settings (
  key text primary key,
- value jsonb not null default '{}'::jsonb,
+ value jsonb not null,
  updated_at timestamptz not null default now()
 );
 create index bookings_customer_idx on public.bookings(customer_id);

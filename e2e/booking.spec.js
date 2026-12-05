@@ -4,9 +4,8 @@ const email = process.env.E2E_TEST_EMAIL;
 const password = process.env.E2E_TEST_PASSWORD;
 
 test.describe('booking path', () => {
-  test.skip(!email || !password, 'E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set');
-
   test('customer can submit a booking and receive a reference', async ({ page }) => {
+    test.skip(!email || !password, 'E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set');
     // --- sign in ---
     await page.goto('/login.html');
     await page.fill('input[name="email"]', email);
@@ -19,11 +18,9 @@ test.describe('booking path', () => {
 
     // --- booking page ---
     await page.goto('/booking.html');
-    // a known catalog package, so leftovers in the staging catalog can't change
-    // which package (and therefore which menu rules) this run exercises
-    const pkg = page
-      .locator('label.pkgchoice', { hasText: 'Basic Package' })
-      .locator('input[name="package"]');
+    // staging ships Package A/B/C (not the repo seed's "Basic Package").
+    // packages are ordered by sort_order, so the first radio is deterministic.
+    const pkg = page.locator('#pkgchoices input[name="package"]').first();
     await expect(pkg).toBeVisible({ timeout: 15_000 });
     await pkg.check();
     // wait for loadPackage() to finish: the price summary replaces its skeleton
@@ -41,16 +38,21 @@ test.describe('booking path', () => {
       for (let k = 0; k < needed; k++) await boxes.nth(k).check();
     }
 
-    // guest count (Basic Package minimum is 30)
     await page.fill('#bookingform [name="guest_count"]', '40');
 
-    // event date: at least 10 days out (satisfies 3-day notice) and spread over
-    // the calendar — create_booking caps bookings per date (default 2), so a
-    // fixed date starts failing once earlier runs have used that day up.
-    const d = new Date();
-    d.setDate(d.getDate() + 10 + Math.floor(Math.random() * 300));
-    const iso = d.toISOString().slice(0, 10);
-    await page.fill('#bookingform [name="event_date"]', iso);
+    // date is chosen through the real datepicker (the input is hidden).
+    // Two months out clears the 3-day notice; picking a random enabled day
+    // avoids the per-date booking cap filling up on a fixed date.
+    await page.locator('#bookingDateTrigger').click();
+    const panel = page.locator('.uc-dp-panel');
+    await panel.locator('[data-nav="1"]').click();
+    await panel.locator('[data-nav="1"]').click();
+    const days = panel.locator('.uc-dp-day:not([disabled])');
+    const day = days.nth(Math.floor(Math.random() * (await days.count())));
+    const iso = await day.getAttribute('data-date');
+    await day.click();
+    await panel.locator('.uc-dp-confirm').click();
+    await expect(page.locator('#bookingDate')).toHaveValue(iso);
 
     await page.fill('#bookingform [name="event_time"]', '10:00');
     await page.fill('#bookingform [name="full_name"]', 'E2E Test Customer');
@@ -58,7 +60,9 @@ test.describe('booking path', () => {
     await page.fill('#bookingform [name="phone"]', '+63 917 000 0000');
     await page.fill('#bookingform [name="event_name"]', 'E2E Test Event');
     // event_type is a <select> behind the custom listbox enhancer
-    await page.selectOption('#bookingform [name="event_type"]', 'Birthday');
+    await page.locator('#bookingform .cs-trigger').click();
+    await page.getByRole('option', { name: 'Birthday' }).click();
+    await expect(page.locator('#bookingform [name="event_type"]')).toHaveValue('Birthday');
     await page.fill('#bookingform [name="venue"]', 'E2E Test Venue');
 
     await page.click('#bookingform button[type="submit"]');

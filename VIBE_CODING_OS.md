@@ -19,7 +19,7 @@
 | Database | 4 SQL files, RLS on every table, triggers exist |
 | Booking write | `main.js:283` prices the booking **in the browser**, then `:286` inserts the booking and `:287-288` inserts menu items as a **second request** |
 | Atomic RPC | ❌ No `create_booking` function in `database/02_functions.sql` |
-| Build routes | ✅ **Fixed in `59b201d`** — all 16 pages build (63 modules) |
+| Build routes | ✅ **Fixed in `59b201d`** — all 19 pages build today (72 modules; +2 finance pages in `c7b52a8`) |
 | Tests | ❌ None |
 | Docs | ✅ Reverse-engineering spec + 8-slice AppDeploy playbook already written |
 
@@ -34,7 +34,7 @@ Phase 3.5 Baseline audit (brownfield) ... DONE (reverse-engineering doc)
 Phase 4  Workspace & tracking .......... PARTIAL (no worktrees, no story ledger)
 Phase 5  Design ........................ PARTIAL (UI exists, no design-system pass)
 Phase 6  Build ......................... ▶ YOU ARE HERE
-           Slice 1 Foundation .......... DONE (16/16 pages build, 63 modules)
+           Slice 1 Foundation .......... DONE (19/19 pages build, 72 modules)
            Slice 2 DB / RLS ............ ~80% (written, untested)
            Slice 3 Secure booking core . 0%  ← THE CRITICAL DOOR
 Phase 7  Review ........................ NOT STARTED
@@ -204,7 +204,7 @@ Read PROJECT_REVERSE_ENGINEERING.md, APPDEPLOY_START_TO_FINISH_PLAYBOOK.md (Slic
 
 Produce SLICE_3_SPEC.md only. Do not edit app code.
 It must define:
-1. `create_booking(payload jsonb)` RPC: exact input shape, server-side price recomputation from packages + package_food_items + food_items (never trust client price), guest minimum, date/time and required-menu validation, booking_reference generation, single transaction inserting bookings + booking_food_items, return shape.
+1. `create_booking(payload jsonb)` RPC: exact input shape, server-side price recomputation from `packages.price_per_person` + `sum(food_items.extra_price)` (never trust client price; `package_food_items` is curated `is_default` defaults, not a price source or selection allowlist — `package_categories` gates selection), guest minimum, `event_time`, date/time and required-menu validation, booking_reference generation, single transaction inserting bookings + booking_food_items, return shape.
 2. Error codes for: invalid package, menu count mismatch, price tampering, unauthenticated, date in past, guest below minimum.
 3. RLS assumptions and which role may call it.
 4. The test list (happy path + each error).
@@ -316,7 +316,7 @@ Each step lists **Skill → Agent/Model → Prompt → Output → Gate**.
 - **Agent/Model:** Hands — `opencode/deepseek-v4.1-flash-free`
 - **Prompt:**
   > Add these entry points to `vite.config.js` rollup inputs: `account.html`, `my-bookings.html`, `notifications.html`, `admin/cancellation-requests.html`. Do not change any page content. Run `npm run build` and confirm every one of those pages appears in `dist/`. Report the exact list of built HTML files.
-- **Output:** 16 HTML entries in `dist/`.
+- **Output:** 16 HTML entries then; 19 today (admin payments + expenses added in `c7b52a8`).
 - **Gate:** `npm run build` passes and all four pages exist in `dist/`.
 
 ---
@@ -328,7 +328,7 @@ Each step lists **Skill → Agent/Model → Prompt → Output → Gate**.
 - **Orca:** Run B `slice3-db`.
 - **Prompt:**
   > Implement `SLICE_3_SPEC.md` exactly. Create `database/05_booking_rpc.sql` with `public.create_booking(payload jsonb)`:
-  > - `security definer`, `set search_path = public`
+  > - `security definer`, `set search_path = public, pg_temp`
   > - require `auth.uid()`
   > - recompute base price from `packages` and extras from `food_items`; ignore any price fields in the payload
   > - validate package active, guest count ≥ minimum, event date not in the past, required menu counts
@@ -359,7 +359,7 @@ Each step lists **Skill → Agent/Model → Prompt → Output → Gate**.
 - **Agent/Model:** Reviewer — Antigravity standard or Codex; execution by `opencode`
 - **Prompt:**
   > Produce a role × table access matrix for `anon`, `customer A`, `customer B`, `admin` across profiles, packages, food_items, bookings, booking_food_items, booking_services, booking_status_history, availability, business_settings. For each cell state allow/deny and the policy that enforces it. Then write SQL checks that prove the matrix. Flag any policy that is broader than necessary, especially `public read package categories/foods/alternatives` and `admin read availability`. Do not weaken RLS to make the UI pass.
-- **Output:** `docs/access-matrix.md` + passing SQL checks.
+- **Output:** `docs/rls-access-matrix.md` + passing SQL checks (`database/tests/19_server_side_authorization.sql`, `26_policy_scope.sql`).
 - **Gate:** A cannot read B's booking; anon cannot write; admin can do everything intended.
 
 ---
@@ -522,7 +522,7 @@ From the reverse-engineering spec — answer these before Step 10:
 - [x] **Currency and timezone:** PHP (₱), app display Asia/Manila, timestamps stored UTC. *(UI already formats PHP; confirm no other locale needed.)*
 - [x] **Minimum booking notice:** 3 calendar days, enforced **server-side** in the booking request and surfaced in the UI. *(Seed and UI already say 3 days — the code just needs the same rule so they stop disagreeing.)*
 - [x] **Sign-in required?** Yes — customers create an account to book. *(Lets them view/cancel their own bookings and avoids duplicate/guest records; guest booking with an emailed manage-link is the fallback if you want fewer steps.)*
-- [x] **Admin status transitions:** `pending → confirmed → completed`; `pending/confirmed → cancelled` (admin-only, requires a reason, logs actor + timestamp). No un-cancel, no `completed → confirmed`. *(Explicit state machine stops admins from creating nonsense states; the audit log answers "who changed this?")*
+- [x] **Admin status transitions:** **OD-1A + OD-2B (ADR 0003 + ADR 0004)**, frozen `SLICE_3_SPEC.md` §10–§12: **all seven statuses** `pending, under_review, approved, confirmed, rejected, cancelled, completed`; `pending → under_review|approved|confirmed|rejected|cancelled`, `under_review → approved|confirmed|rejected|cancelled`, `approved → confirmed|rejected|cancelled`, `confirmed → completed|cancelled`; transitions into `cancelled`/`rejected` (admin-only) require a reason in `admin_notes`, logged actor + timestamp via `booking_status_log`; **`rejected`/`cancelled`/`completed` terminal** — no un-cancel, no `completed → confirmed`; enforced by `database/07_status_guard.sql` (`P0031`). The earlier `pending → confirmed → completed` shorthand is superseded. *(Explicit state machine stops admins from creating nonsense states; the audit log answers "who changed this?")*
 - [x] **First release audience:** Staging/demo only. *(Real customers only after these decisions and payments are settled; small pilot if you need real users sooner.)*
 - [x] **Deposits / online payment:** Out of scope for v1 — pay on arrival; payment tables stay unused. *(Confirms the "default: no"; add payments as a separate step once the booking flow is stable.)*
 
@@ -537,28 +537,27 @@ From the reverse-engineering spec — answer these before Step 10:
 |---|---|---|
 | Step 1 — baseline commit + branch | ✅ done | `c35bd07` on top of `6b370df` |
 | Step 2 — frozen contract | ✅ done | `SLICE_3_SPEC.md` v1.1.0 at `a98cd25` (7 gate corrections) |
-| Step 3 — build route completeness | ✅ done | `59b201d`, 16/16 pages, 63 modules |
+| Step 3 — build route completeness | ✅ done | `59b201d`, 19/19 pages today, 72 modules |
 | Step 4 — atomic booking RPC | ✅ done | `database/05_booking_rpc.sql` at `02620eb` |
 | Step 5 — frontend rewire | ✅ done | `0e63608` cherry-picked, build green |
 | Step 6 — RLS access matrix | ✅ done | `docs/rls-access-matrix.md` |
-| Step 7 — review (Run C) | ▶ **running** | codex, dispatch `ctx_712dc6ff2182` |
-| Step 8 — verify (SQL tests) | ✅ **20/20 pass** | `npm run test:db` — all pass against staging DB |
+| Step 7 — review (Run C) | ✅ done | Run C round 1 DO-NOT-SHIP (3 P1 + 1 P2); round 2 **SHIP** (no P0/P1); open audit items **fixed** |
+| Step 8 — verify (SQL tests) | ✅ **31/31 pass** | `npm run test:db` — all pass against staging DB |
 | Step 9 — docs | ✅ done | runbook, security audit, README, ADR, HANDOFF all updated |
 
 ### What's verified
 
-- `npm run build` — ✅ 63 modules, 16/16 pages, ~0.9s
-- `npm run test:db` — ✅ **20/20 tests pass** against staging DB
-- Security audit — S3-01/S3-02/S3-05/S3-08 resolved; S3-03/S3-04/S3-06/S3-07 open
-- RPC review — Run C (codex) running, results pending
+- `npm run build` — ✅ 72 modules, 19/19 pages, ~1.3s
+- `npm run test:db` — ✅ **31/31 tests pass** against staging DB
+- Security audit — S3-01…S3-08 + B1 **all resolved** (`docs/security-audit.md`)
+- RPC review — Run C round 2 **SHIP** (no P0/P1)
 
 ### What's next
 
-1. **Run C results** — codex review of the merged diff. If it passes, Slice 3 is fully done.
-2. **S3-04 (admin search injection)** — highest-value open security finding. Focused code fix.
-3. **S3-03 (missing tables)** — `notifications` + `booking_cancellation_requests` + RLS.
-4. **Step 9 remaining** — `living-docs-governance`, `ck` save, `growth-log`, `agent-self-evaluation`.
-5. **Step 10 (ship)** — `production-audit`, `finishing-a-development-branch`.
+Slice 3 is complete (all P0/P1 resolved, 31/31 tests, build green). Remaining (out of Slice 3 scope, `SLICE_3_SPEC.md` §7/§12):
+
+1. **Step 10 (ship)** — `production-audit`, `finishing-a-development-branch`.
+2. **Production-readiness** (non-blocking for v1, see `HANDOFF.md`): alternative-recommendation UI, customer edit/cancel UX, duration/capacity-aware scheduling, spam protection, rate limiting, fuller audit logging.
 
 ### Freebuff children question
 
@@ -570,4 +569,4 @@ Your 5/5 hours = daily free allowance. Models have multipliers (a 3× model burn
 
 ### Infrastructure note
 
-`SUPABASE_DB_URL` is now set (staging). `npm run test:db` passes 20/20. The only remaining gap is the open security findings (S3-04, S3-06, S3-07) and the missing tables (S3-03).
+`SUPABASE_DB_URL` is set (staging, gitignored; never production, never committed). `npm run test:db` → `[test:db] 31/31 passed`. Security findings resolved; `notifications` + `booking_cancellation_requests` tables + RLS present.

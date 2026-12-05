@@ -7,5 +7,6 @@ export default defineConfig({ server: { port: 5173, strictPort: true }, build: {
   adminReports: 'admin/reports.html', adminSettings: 'admin/settings.html',
   adminCancellations: 'admin/cancellation-requests.html',
   adminAvailability: 'admin/availability.html',
+  adminPayments: 'admin/payments.html', adminExpenses: 'admin/expenses.html',
   account: 'account.html', myBookings: 'my-bookings.html', notifications: 'notifications.html'
 }}}});

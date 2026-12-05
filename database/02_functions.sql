@@ -202,7 +202,7 @@ BEGIN
   );
 
 END;
-$function$
+$function$;
 
 revoke all on function public.review_booking_cancellation_request(uuid, text, text) from public, anon;
 grant execute on function public.review_booking_cancellation_request(uuid, text, text) to authenticated;

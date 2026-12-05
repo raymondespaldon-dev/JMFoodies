@@ -4,7 +4,7 @@ A Vite + vanilla JavaScript + Supabase starter implementation for the JMFoodies 
 
 For step-by-step operator instructions (setup, dev server, SQL tests, build verification, deployment and admin bootstrap), see [docs/runbook.md](docs/runbook.md).
 
-> **Honest implementation note:** this is a functional foundation, not a fully production-certified catering platform. The `create_booking` RPC now recomputes all prices server-side and writes atomically, and the SQL tests have been executed against staging — **30/30 PASS** (`npm run test:db`). The security findings in `docs/security-audit.md` are resolved. Before taking live bookings, point the app at the staging database and re-run the suite after any schema or RPC change.
+> **Honest implementation note:** this is a functional foundation, not a fully production-certified catering platform. The `create_booking` RPC now recomputes all prices server-side and writes atomically, and the SQL tests have been executed against staging — **31/31 PASS** (`npm run test:db`). The security findings in `docs/security-audit.md` are resolved. Before taking live bookings, point the app at the staging database and re-run the suite after any schema or RPC change.
 
 ## Requirements
 - Node.js 20+ and npm
@@ -23,6 +23,9 @@ For step-by-step operator instructions (setup, dev server, SQL tests, build veri
    - `database/04_seed.sql`
    - `database/05_booking_rpc.sql`
    - `database/06_price_guard.sql`
+   - `database/07_status_guard.sql`
+   - `database/08_financial_management.sql`
+   - `database/09_add_package.sql`
 6. In the terminal run `npm run dev` and open the local URL shown by Vite (normally http://localhost:5173). If another Vite project already uses port 5173, pin a different one with `npm run dev -- --port 5174 --strictPort` and add that origin (e.g. `http://localhost:5174/**`) to the Supabase Auth redirect URLs.
 
 ## Supabase Auth
@@ -43,7 +46,7 @@ For step-by-step operator instructions (setup, dev server, SQL tests, build veri
 - RLS is enabled on every app table.
 - Menu changes do not change the item-name and price snapshots already stored in booking details.
 - Add package/category rules in Supabase after seeding. A package is not selectable in the booking flow until its categories and selection limits have been configured.
-- `package_food_items` associates included/default dishes with packages. `package_categories.selection_limit` defines each category's maximum number of picks.
+- `package_food_items` associates included/default dishes with packages (`is_default`; curated defaults only — not a price source, not a selection allowlist; price is `packages.price_per_person` + `sum(food_items.extra_price)`). `package_categories.selection_limit` defines each category's picks (max; exactly `selection_limit` when `is_required`), and only `package_categories` gates selection.
 - The current customer UI supports package selection, category-based menu selection, a special request field and price estimate. Alternatives are represented in the database but the visual alternative-comparison UI is not yet wired.
 - Availability blocks are checked by a trigger, and approved/confirmed bookings at the same date/time are checked. This is a basic exact-time conflict check, not a full duration/venue capacity scheduler.
 - Customers must sign in before submitting. Booking tracking by reference currently returns limited event/estimate details; RLS still restricts the underlying booking query to the authenticated customer or admin.
@@ -62,6 +65,9 @@ This implementation accepts image URLs, so Supabase Storage is optional. If you 
 - `/admin/reports.html`
 - `/admin/settings.html`
 - `/admin/cancellation-requests.html`
+- `/admin/availability.html`
+- `/admin/payments.html`
+- `/admin/expenses.html`
 
 Admin access is checked against `profiles.role='admin'` and reinforced by RLS. Do not rely on the frontend check alone.
 
@@ -71,7 +77,7 @@ npm run build
 npm run preview
 ```
 
-The build must emit all 16 HTML pages into `dist/` (9 public pages plus the 7 admin pages listed above). Verify after building, e.g. in PowerShell: `(Get-ChildItem dist -Recurse -Filter *.html).Count` should print `16`.
+The build must emit all 19 HTML pages into `dist/` (9 public pages plus the 10 admin pages listed above). Verify after building, e.g. in PowerShell: `(Get-ChildItem dist -Recurse -Filter *.html).Count` should print `19`.
 
 Deploy the generated `dist/` folder to a static host such as Netlify, Vercel or Cloudflare Pages. Set the same two Vite environment variables in the host's build settings. Add the deployed domain to Supabase Auth redirect URLs.
 

@@ -52,7 +52,7 @@ jobs:
         run: |
           set -o pipefail
           npm run test:db | tee /tmp/db-test.log
-          grep -q '\[test:db\] 26/26 passed' /tmp/db-test.log
+          grep -q '\[test:db\] 31/31 passed' /tmp/db-test.log
 
       - name: Install Playwright browser
         if: env.E2E_TEST_EMAIL != '' && env.E2E_TEST_PASSWORD != ''

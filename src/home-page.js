@@ -88,9 +88,9 @@ function markup(user = null) {
   return `<a class="skip-link" href="#cf-main">Skip to main content</a><div class="cf-home">
     <header class="cf-nav" data-cf-nav>
       <div class="cf-wrap cf-nav-in">
-        <a class="cf-brand" href="/index" aria-label="JMFoodies home">
+        <a class="cf-brand" href="/index" aria-label="JMFoodies catering home">
           <span class="cf-brand-mark">${logoMark(46)}</span>
-          <span><b>JMFoodies</b><small>catering</small></span>
+          <span><b>JMFoodies</b> <small>catering</small></span>
         </a>
         <nav class="cf-nav-links" id="cf-navigation" aria-label="Main navigation">
           <a href="/index" aria-current="page">Home</a>
@@ -187,25 +187,34 @@ function markup(user = null) {
     <footer class="cf-foot">
       <div class="cf-wrap">
         <div class="cf-foot-grid">
-          <div>
-            <a class="cf-brand cf-brand-foot" href="/index" aria-label="JMFoodies home">
+          <div class="cf-foot-brand">
+            <a class="cf-brand cf-brand-foot" href="/index" aria-label="JMFoodies catering home">
               <span class="cf-brand-mark">${logoMark(46)}</span>
-              <span><b>JMFoodies</b><small>Catering</small></span>
+              <span><b>JMFoodies</b> <small>Catering</small></span>
             </a>
             <p class="cf-foot-blurb">Filipino catering for birthdays, reunions, and every celebration worth sharing.</p>
           </div>
-          <nav class="cf-foot-links" aria-label="Footer links">
-            <a href="/packages">Packages</a>
-            <a href="/booking">Book an Event</a>
-            <a href="/track-booking">Track a booking</a>
-            ${user ? '<a href="/account">My account</a>' : '<a href="/login">Sign in</a>'}
-          </nav>
+          <button type="button" class="cf-scroll-top" aria-label="Scroll to top" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
         </div>
         <div class="cf-foot-bottom"><span>© ${new Date().getFullYear()} JMFoodies. All rights reserved.</span></div>
       </div>
     </footer>
   </div>`;
 }
+function wireScrollTop() {
+  const btn = document.querySelector('.cf-scroll-top');
+  if (!btn) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const toggle = () => { btn.hidden = window.scrollY < 400; };
+  toggle();
+  window.addEventListener('scroll', toggle, { passive: true });
+  btn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  });
+}
+
 function wireNav() {
   const nav = document.querySelector('[data-cf-nav]');
   const toggle = nav?.querySelector('.cf-menu-toggle');
@@ -406,6 +415,7 @@ async function loadPackages() {
 export async function renderHomePage(user = null) {
   app.innerHTML = markup(user);
   wireNav();
+  wireScrollTop();
   const signoutBtn = document.querySelector('[data-cf-signout]');
   signoutBtn?.addEventListener('click', async () => {
     if (!supabase) return;

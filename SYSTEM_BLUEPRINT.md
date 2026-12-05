@@ -17,9 +17,9 @@
 5. `VIBE_CODING_OS.md` §9 — settled decisions, not open for mid-slice debate.
 6. This blueprint — a **mapping/reference only**. If it conflicts with the above, the above wins.
 
-**Current state (from `HANDOFF.md`, 2026-11-24):** Slice 3 complete and merged; 20/20 SQL tests PASS against staging; build green (16/16 HTML, 67 modules). Current branch `Espaldon` has 6 unpushed UI commits on top of that. `AGENTS.md`'s older "Slice 3 not started / no tests" note is superseded.
+**Current state (from `HANDOFF.md`, 2026-11-24):** Slice 3 complete and merged; 31/31 SQL tests PASS against staging; build green (19/19 HTML, 72 modules — admin payments/expenses added in `c7b52a8`). Current branch `Espaldon` has 6 unpushed UI commits on top of that. `AGENTS.md`'s older "Slice 3 not started / no tests" note is superseded.
 
-**Settled decisions (do not re-litigate):** PHP ₱, display Asia/Manila, store UTC; minimum notice 3 calendar days server-side; sign-in required to book; admin transitions `pending → confirmed → completed`, `pending|confirmed → cancelled` with reason + audit log, no un-cancel; first release staging/demo; payments out of scope (pay on arrival).
+**Settled decisions (do not re-litigate):** PHP ₱, display Asia/Manila, store UTC; minimum notice 3 calendar days server-side (OD-3A dynamic `app_settings.minimum_notice_days` fallback 3); sign-in required to book; admin transitions **OD-1A + OD-2B (ADR 0003/0004, `database/07_status_guard.sql` `P0031`)** — seven statuses `pending,under_review,approved,confirmed,rejected,cancelled,completed`; `pending→under_review|approved|confirmed|rejected|cancelled`, `under_review→approved|confirmed|rejected|cancelled`, `approved→confirmed|rejected|cancelled`, `confirmed→completed|cancelled`; `cancelled`/`rejected` require reason + audit log; `rejected`/`cancelled`/`completed` terminal, no un-cancel (earlier `pending→confirmed→completed` shorthand superseded); first release staging/demo; payments out of scope (pay on arrival).
 
 **Working rules:** one worker per file-set; commit every green step; paste command output before claiming success; if blocked twice on the same error, stop and escalate. Worker worktrees must use `--base-branch feat/booking-hardening`.
 
@@ -48,8 +48,8 @@ A catering booking system: public package catalogue → authenticated customer b
 | Live updates | `setInterval` polling (5–60 s) | Supabase Realtime channel — **better, keep it** |
 | Charts | Chart.js in `Admin/Analytics.jsx` | Currently table + CSV in `adminReports()` — add Chart.js |
 | CSS | `app.css` imports 27 scoped design files | Single `src/styles.css` with tokens + 17 numbered sections |
-| Tests | Pest feature tests + Node SSR/source-guard tests | `npm run test:db` exists and passes 20/20 on staging; add `node:test` for pure JS libs (none yet) |
-| Build | `npm run build` → `public/build` (gitignored) | `npm run build` → `dist/`, must contain **16 HTML pages** |
+| Tests | Pest feature tests + Node SSR/source-guard tests | `npm run test:db` exists and passes 31/31 on staging; add `node:test` for pure JS libs (none yet) |
+| Build | `npm run build` → `public/build` (gitignored) | `npm run build` → `dist/`, must contain **19 HTML pages** |
 
 ---
 
@@ -64,7 +64,7 @@ A catering booking system: public package catalogue → authenticated customer b
 | Roles + data security | `profiles.role='admin'` + RLS enabled on every app table | `database/03_policies.sql` |
 | Realtime status | Supabase channel `customer-notifications-<id>` | `src/main.js:105` |
 | Brand asset | `logoMark()` / `logoFull()` SVG, swappable for real artwork later | `src/brand.js` |
-| Build gate | Count HTML files in `dist/` (expect 16) | `README.md` |
+| Build gate | Count HTML files in `dist/` (expect 19) | `README.md` |
 | Branch discipline | `Espaldon`, commit per feature, push only on request | git |
 
 ---
@@ -168,7 +168,7 @@ tests/format.test.mjs
 ```
 No SSR needed (no React). Keep:
 - `npm run test:db` — SQL tests against **staging** `SUPABASE_DB_URL` only
-- build check: `(Get-ChildItem dist -Recurse -Filter *.html).Count` must be 16
+- build check: `(Get-ChildItem dist -Recurse -Filter *.html).Count` must be 19
 
 ---
 
@@ -190,8 +190,8 @@ No SSR needed (no React). Keep:
 - **No Laravel concepts exist here** — don't look for FormRequests, Eloquent, Gates, Inertia. Supabase RPC/RLS/`profiles.role` are the equivalents.
 - **Frontend `requireAdmin()` is not security.** RLS is the real gate (README says this explicitly).
 - **Never put `service_role` key in `.env`** — Vite env is public to the browser.
-- **RLS tests are unverified until run** with a staging `SUPABASE_DB_URL`; don't claim green.
-- **Build output is `dist/`, 16 HTML pages** — verify after every build.
+- **RLS/DB tests require a staging `SUPABASE_DB_URL`** (never production, never committed); don't claim green unless executed — currently `npm run test:db` → **31/31 PASS**.
+- **Build output is `dist/`, 19 HTML pages** — verify after every build.
 - **Local-only artifacts** in JMFoodies: `.orca/`, `.agents/`, design previews, docs. Don't commit blindly.
 - Keep `Espaldon` branch discipline; teammates run `npm install` + `npm run build` after pulling.
 
@@ -216,7 +216,7 @@ No SSR needed (no React). Keep:
 npm install
 npm run dev                 # Vite, usually http://localhost:5173
 npm run build               # emits dist/
-(Get-ChildItem dist -Recurse -Filter *.html).Count   # expect 16
+(Get-ChildItem dist -Recurse -Filter *.html).Count   # expect 19
 npm run test:db             # needs SUPABASE_DB_URL (staging only)
 git status -sb
 git log --oneline -5

@@ -9,8 +9,10 @@
 //   · Monday-first weekday row, fixed 6-row (42 cell) grid.
 //   · Out-of-month days are shown but greyed.
 //   · Selected day is a filled circle; today is a soft inset ring.
-//   · Footer: Cancel · selection pill ("No date selected" when empty) · Select.
-//   · Select is disabled until a day is picked; Cancel discards the draft.
+//   · Footer: Remove · Done. Done is disabled until a day is picked; Done commits
+//     the draft. Remove clears the committed selection. Escape / outside-pointer
+//     discard the draft and restore the committed value. (No "No date selected"
+//     pill; no separate Cancel button in shipped code.)
 //   · Arrow keys move a day/week, Home/End jump to week edges,
 //     PageUp/PageDown change month, Escape closes.
 //
@@ -82,7 +84,7 @@ export function mountDatePicker(trigger, options = {}) {
   let draft = committed;
   const startView = parseISO(options.view) || new Date();
   let view = startOfMonth(parseISO(draft) || startView);
-  let focused = draft || options.view || min;
+  let focused = draft || options.view || options.value || todayISO();
   let mode = 'days'; // 'days' | 'months' | 'years'
   let panel = null;
 
@@ -376,11 +378,17 @@ export function mountDatePicker(trigger, options = {}) {
     mode = 'days';
     committed = parseISO(committed) ? committed : '';
     draft = committed;
-    focused = draft || (options.view || (minDate ? toISO(minDate) : todayISO()));
+    // Open on the committed value, else today — never on `min` (which would
+    // jump to 2000 for a console filter that allows old dates).
+    const today = startOfDay(new Date());
+    focused = draft || options.view || options.value ||
+      (minDate && today < minDate ? toISO(minDate) : todayISO());
     view = startOfMonth(parseISO(focused) || startView);
 
     panel = buildPanel();
-    document.body.appendChild(panel);
+    // Append inside a modal <dialog> (not body) so the panel isn't inert; a
+    // fixed-position panel still overlays regardless of the host. (dialog.booking-drawer)
+    (trigger.closest('dialog') || document.body).appendChild(panel);
     render();
     place();
 
