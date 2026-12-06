@@ -120,10 +120,14 @@ test.describe('conformance — customer booking surface', () => {
       '#bookingform input:not(.cs-native):not([type="hidden"]), #bookingform textarea'
     );
     const count = await controls.count();
-    expect(count).toBeGreaterThan(8);
+    expect(count).toBeGreaterThanOrEqual(8);
     for (let i = 0; i < count; i++) {
       await expect(controls.nth(i)).toHaveAccessibleName(/\S/);
     }
+    // Date/time are picker triggers over hidden inputs, so they are not text
+    // controls above; each trigger still needs its own accessible name.
+    await expect(page.locator('#bookingDateTrigger')).toHaveAccessibleName(/\S/);
+    await expect(page.locator('#bookingTimeTrigger')).toHaveAccessibleName('Event time');
   });
 
   test('booking: one h1 and no skipped heading levels', async ({ page }) => {

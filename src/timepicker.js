@@ -30,12 +30,45 @@ export function formatTime(value) {
 
 const to24 = ({ h12, min, pm }) => `${pad(pm ? (h12 % 12) + 12 : h12 % 12)}:${pad(min)}`;
 
-const QUICK_PICKS = [
-  ['08:00', '8:00 AM'],
-  ['09:00', '9:00 AM'],
-  ['13:00', '1:00 PM'],
-  ['15:30', '3:30 PM']
-];
+// Quick picks adapt to past habits: most-used times first, then these defaults.
+const QUICK_DEFAULTS = ['08:00', '09:00', '13:00', '15:30'];
+const HABIT_KEY = 'jm.timeHabits';
+
+/** Stored usage counts, or {} when storage is empty, blocked or corrupt. */
+function readHabits() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HABIT_KEY) || 'null');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Record one confirmed time (quick pick, Done, or a submitted booking). */
+export function recordTimeHabit(value) {
+  if (!parseTime(value)) return;
+  const habits = readHabits();
+  habits[value] = (Number(habits[value]) || 0) + 1;
+  try {
+    localStorage.setItem(HABIT_KEY, JSON.stringify(habits));
+  } catch {
+    /* blocked or full storage: habits are a nicety, never break the picker */
+  }
+}
+
+/** Four picks: highest usage first, then defaults, no duplicates. */
+function quickPicks() {
+  const habits = readHabits();
+  const used = Object.keys(habits)
+    .filter(value => parseTime(value))
+    .sort((a, b) => (Number(habits[b]) || 0) - (Number(habits[a]) || 0))
+    .slice(0, 4);
+  for (const value of QUICK_DEFAULTS) {
+    if (used.length >= 4) break;
+    if (!used.includes(value)) used.push(value);
+  }
+  return used.map(value => [value, formatTime(value)]);
+}
 
 const chevron = up => `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 ${up ? '15l6-6 6 6' : '9l6 6 6-6'}"/></svg>`;
 
@@ -71,7 +104,7 @@ export function mountTimePicker(trigger, options = {}) {
         <button type="button" class="uc-tp-step" data-step="m" data-dir="-1" aria-label="Decrease minute">${chevron(false)}</button>
       </div>
       <div class="uc-tp-quick" role="group" aria-label="Quick picks">
-        ${QUICK_PICKS.map(([value, text]) => `<button type="button" data-quick="${value}">${text}</button>`).join('')}
+        ${quickPicks().map(([value, text]) => `<button type="button" data-quick="${value}">${text}</button>`).join('')}
       </div>
       <div class="uc-dp-footer">
         <button type="button" class="uc-dp-remove" data-clear>Clear</button>
@@ -124,6 +157,8 @@ export function mountTimePicker(trigger, options = {}) {
   }
 
   function commit(value) {
+    // Only confirmed times feed the habits: quick picks and Done. Clear ('') is not a habit.
+    if (value) recordTimeHabit(value);
     committed = value;
     onChange(committed);
     close();

@@ -1,12 +1,8 @@
-import { supabase, isConfigured } from './supabase.js';
+import { supabase } from './supabase.js';
 import { logoMark } from './brand.js';
 import { mountDatePicker, formatHuman, todayISO } from './datepicker.js';
-import { skeleton } from './skeleton.js';
 
 const app = document.querySelector('#app');
-const money = value => new Intl.NumberFormat('en-PH', {
-  style: 'currency', currency: 'PHP', maximumFractionDigits: 2
-}).format(Number(value || 0));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
@@ -71,19 +67,6 @@ const ico = (name, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 
 
 
 
-function packageCard(pkg) {
-  return `<article class="cf-pkg">
-    <div class="cf-pkg-body">
-      <h3>${esc(pkg.name)}</h3>
-      <p>${esc(pkg.description || 'A thoughtfully prepared menu for your celebration.')}</p>
-      <div class="cf-pkg-foot">
-        <span class="cf-pkg-price">${money(pkg.price_per_person)} <small>/ person</small></span>
-        <a class="cf-pill-link" href="/booking?package=${encodeURIComponent(pkg.id)}">Customize</a>
-      </div>
-    </div>
-  </article>`;
-}
-
 function markup(user = null) {
   return `<a class="skip-link" href="#cf-main">Skip to main content</a><div class="cf-home">
     <header class="cf-nav" data-cf-nav>
@@ -95,7 +78,7 @@ function markup(user = null) {
         <nav class="cf-nav-links" id="cf-navigation" aria-label="Main navigation">
           <a href="/index" aria-current="page">Home</a>
           <a href="#services">Services</a>
-          <a href="#packages">Packages</a>
+          <a href="/packages">Packages</a>
           <a href="#contact">Contact</a>
         </nav>
         <div class="cf-nav-right">
@@ -139,7 +122,7 @@ function markup(user = null) {
             <small>Guests</small>
             <span class="cf-field-value"><span data-cf-guests-value class="is-placeholder">Any group size</span>${ico("chevron")}</span>
           </button>
-          <button class="cf-orb" type="button" data-cf-search aria-label="Search packages">${ico("search")}<span class="cf-orb-label">Search</span></button>
+          <button class="cf-orb" type="button" data-cf-search>${ico("cloche")}<span class="cf-orb-label">Find a menu</span></button>
         </div>
       </section>
       <section class="cf-band" id="services" aria-labelledby="cf-services-title">
@@ -153,7 +136,7 @@ function markup(user = null) {
               <img src="${heroSlides[0].image}" alt="" loading="lazy">
               <div><h3>Event catering</h3><p>Build a menu around your celebration and guests.</p><span class="cf-svc-link">Plan a menu ${ico("arrow")}</span></div>
             </a>
-            <a class="cf-svc" href="#packages">
+            <a class="cf-svc" href="/packages">
               <img src="${heroSlides[1].image}" alt="" loading="lazy">
               <div><h3>Food packages</h3><p>Start with a prepared package, then make it yours.</p><span class="cf-svc-link">View packages ${ico("arrow")}</span></div>
             </a>
@@ -162,16 +145,6 @@ function markup(user = null) {
               <div><h3>Booking updates</h3><p>Follow your request from submission to confirmation.</p><span class="cf-svc-link">Track a booking ${ico("arrow")}</span></div>
             </a>
           </div>
-        </div>
-      </section>
-      <section class="cf-band cf-band-white" id="packages" aria-labelledby="cf-packages-title">
-        <div class="cf-wrap">
-          <div class="cf-head cf-head-row">
-            <div><h2 id="cf-packages-title">A package for every celebration</h2></div>
-            <a class="cf-btn cf-btn-outline" href="/packages">See all packages ${ico("arrow")}</a>
-          </div>
-          <p class="cf-pkg-sub">Compare inclusions, then make the menu your own.</p>
-          <div id="cf-package-list" class="cf-pkg-grid">${skeleton('cards')}</div>
         </div>
       </section>
       <section class="cf-band" id="contact" aria-labelledby="cf-cta-title">
@@ -395,24 +368,7 @@ function wireBooker() {
     location.href = `/booking${query ? `?${query}` : ''}`;
   });
 }
-async function loadPackages() {
-  const list = document.querySelector('#cf-package-list');
-  if (!list) return;
-
-  if (!isConfigured || !supabase) {
-    list.innerHTML = '<p class="cf-empty">Packages will appear here once the catalogue is connected.</p>';
-    return;
-  }
-
-  const { data, error } = await supabase.from('packages').select('*').eq('is_active', true).order('sort_order');
-  list.innerHTML = error
-    ? '<p class="cf-empty">Packages could not be loaded right now. Please try again later.</p>'
-    : data?.length
-      ? data.slice(0, 3).map(packageCard).join('')
-      : '<p class="cf-empty">No packages are published yet. Please check back soon.</p>';
-}
-
-export async function renderHomePage(user = null) {
+export function renderHomePage(user = null) {
   app.innerHTML = markup(user);
   wireNav();
   wireScrollTop();
@@ -424,5 +380,4 @@ export async function renderHomePage(user = null) {
   });
   wireSlider();
   wireBooker();
-  await loadPackages();
 }

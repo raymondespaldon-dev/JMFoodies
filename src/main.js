@@ -5,7 +5,7 @@ import { enhanceSelects } from './ui-select.js';
 import { renderHomePage } from './home-page.js';
 import { skeleton } from './skeleton.js';
 import { mountDatePicker, formatHuman } from './datepicker.js';
-import { mountTimePicker, formatTime } from './timepicker.js';
+import { mountTimePicker, formatTime, recordTimeHabit } from './timepicker.js';
 
 const app = document.querySelector('#app');
 let path = location.pathname;
@@ -100,7 +100,7 @@ const icon = name => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24
 const navLink = (href, key, label, name, extra='') => `<a href="${href}" class="sidebar-link ${extra}" data-page="${key}" title="${label}" aria-label="${label}">${icon(name)}<span class="label">${label}</span></a>`;
 
 function sidebarSections(user, admin) {
-  const customer = `<div class="sidebar-section"><div class="sidebar-section-title">Customer</div>${navLink('/index','index','Home','home')}${navLink('/packages','packages','Packages','box')}${navLink('/booking','booking','Book an Event','calendar','navcta-link')}${navLink('/track-booking','track-booking','Track Booking','search')}</div>`;
+  const customer = `<div class="sidebar-section"><div class="sidebar-section-title">Customer</div>${navLink('/index','index','Home','home')}${navLink('/packages','packages','Packages','box')}${navLink('/booking','booking','Book an Event','calendar')}${user ? '' : navLink('/track-booking','track-booking','Track Booking','search')}</div>`;
   const account = user ? `<div class="sidebar-section"><div class="sidebar-section-title">Account</div>${navLink('/my-bookings','my-bookings','My Bookings','clipboard')}${navLink('/notifications','notifications','Notifications','bell','notification-nav-link')}<span id="notificationNavBadge" class="notification-badge" hidden>0</span>${navLink('/account','account','My Account','user')}</div>` : `<div class="sidebar-section"><div class="sidebar-section-title">Account</div>${navLink('/login','login','Sign In','signIn')}${navLink('/register','register','Create Account','userPlus')}</div>`;
   if(!admin) return customer + account;
   // Admin panel: only admin destinations. Customer and account links live on
@@ -120,11 +120,12 @@ document.addEventListener('pointerdown', e => {
 function renderFrame(content, { admin = false, user = null } = {}) {
   const collapsed=localStorage.getItem('jm.sidebarCollapsed')==='1';
   const currentPage = path.split('/').pop().replace('.html','') || (admin ? 'dashboard' : 'index');
+  const shellTitle = currentPage === 'index' ? 'Home' : currentPage.replaceAll('-',' ');
   const label = user?.full_name || (admin ? 'Administrator' : 'Guest');
   // Keep the live-region toast node across re-renders so a notify() before or
   // between renders is not wiped (CLICK-PATH-002/003).
   const savedNotice = app.querySelector('#notice');
-  app.innerHTML = `<a class="skip-link" href="#shellmain">Skip to main content</a><button class="sidebar-toggle" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button><div class="sidebar-scrim" id="sidebarScrim" hidden></div><div class="app-shell is-preload${admin ? ' is-admin' : ''}${collapsed ? ' is-collapsed' : ''}" id="appShell"><aside class="sidebar" id="sidebar"><a class="brand" href="${admin ? '/admin/dashboard' : '/index'}"><span class="brandmark" aria-hidden="true">${logoMark(40)}</span><span class="brandtext"><strong>JMFoodies</strong><small>${admin ? 'Admin' : 'Catering'}</small></span></a><div class="sidebar-body">${sidebarSections(user, admin)}</div><div class="sidebar-footer"><div class="sidebar-user"><span class="sidebar-avatar">${esc(label.slice(0,1).toUpperCase())}</span><span class="sidebar-user-text"><strong class="sidebar-user-name">${esc(label)}</strong><small class="sidebar-user-role">${admin ? 'Administrator' : user ? 'Customer' : 'Visitor'}</small></span></div><button class="sidebar-signout" id="${admin ? 'logout' : 'customerLogout'}" title="${user ? 'Sign out' : 'Sign in'}" aria-label="${user ? 'Sign out' : 'Sign in'}" type="button">${icon(user ? 'signOut' : 'signIn')}<span class="label">${user ? 'Sign out' : 'Sign in'}</span></button></div></aside><div class="main-with-sidebar"><header class="topbar"><div class="topbar-left"><button class="sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" type="button">${icon('collapse')}</button><span class="topbar-title">${esc(currentPage.replaceAll('-',' '))}</span>${icon('gauge')}</div>${admin ? '' : '<div class="topbar-right">JMFoodies · Catering</div>'}</header><main class="shellmain${admin ? ' adminmain' : ''}" id="shellmain">${content}</main>${admin ? '' : '<footer>JMFoodies Catering · Thoughtfully prepared for your celebrations</footer>'}<div id="notice" class="notice" role="status" aria-live="polite"></div></div></div>`;
+  app.innerHTML = `<a class="skip-link" href="#shellmain">Skip to main content</a><button class="sidebar-toggle" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button><div class="sidebar-scrim" id="sidebarScrim" hidden></div><div class="app-shell is-preload${admin ? ' is-admin' : ''}${collapsed ? ' is-collapsed' : ''}" id="appShell"><aside class="sidebar" id="sidebar"><a class="brand" href="${admin ? '/admin/dashboard' : '/index'}"><span class="brandmark" aria-hidden="true">${logoMark(40)}</span><span class="brandtext"><strong>JMFoodies</strong><small>${admin ? 'Admin' : 'Catering'}</small></span></a><div class="sidebar-body">${sidebarSections(user, admin)}</div><div class="sidebar-footer"><div class="sidebar-user"><span class="sidebar-avatar">${esc(label.slice(0,1).toUpperCase())}</span><span class="sidebar-user-text"><strong class="sidebar-user-name">${esc(label)}</strong><small class="sidebar-user-role">${admin ? 'Administrator' : user ? 'Customer' : 'Visitor'}</small></span></div><button class="sidebar-signout" id="${admin ? 'logout' : 'customerLogout'}" title="${user ? 'Sign out' : 'Sign in'}" aria-label="${user ? 'Sign out' : 'Sign in'}" type="button">${icon(user ? 'signOut' : 'signIn')}<span class="label">${user ? 'Sign out' : 'Sign in'}</span></button></div></aside><div class="main-with-sidebar"><header class="topbar"><div class="topbar-left"><button class="sidebar-collapse" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" type="button">${icon('collapse')}</button><span class="topbar-title">${esc(shellTitle)}</span></div>${admin ? '' : '<div class="topbar-right">JMFoodies · Catering</div>'}</header><main class="shellmain${admin ? ' adminmain' : ''}" id="shellmain">${content}</main>${admin ? '' : '<footer>JMFoodies Catering</footer>'}<div id="notice" class="notice" role="status" aria-live="polite"></div></div></div>`;
   if (savedNotice) app.querySelector('#notice')?.replaceWith(savedNotice);
   document.querySelectorAll('.sidebar-link[data-page]').forEach(link => { if(link.dataset.page === currentPage){ link.classList.add('active'); link.setAttribute('aria-current','page'); } });
   document.querySelectorAll('select').forEach(select => enhanceSelects(select.parentElement || document));
@@ -206,7 +207,145 @@ function clearUserCache(){ cachedUser = null; cachedUserAt = 0; if(notificationC
 
 async function requireAdmin(){ if(!needDb())return false; const user=await getUser(); if(!user){location.href='/login';return false;} if(user.role!=='admin'){shell('<section class="panel"><h1>Administrator access required</h1><p>This account is not authorized to access the dashboard.</p><a href="/login">Sign in with an administrator account</a></section>');return false;} return true; }
 function navCard(p){return `<article class="package">${p.image_url?`<div class="package-art"><img src="${esc(p.image_url)}" alt=""></div>`:''}<div class="pad"><p class="muted tiny">${p.minimum_guests?`${esc(p.minimum_guests)} guest minimum`:'Menu collection'}</p><h3>${esc(p.name)}</h3><p class="muted">${esc(p.description||'A thoughtfully prepared menu for your event.')}</p><div class="price">${money(p.price_per_person)} <small>/ person</small></div><a class="btn outline" href="/booking?package=${p.id}">Customize package</a></div></article>`;}
-async function home(){ const user = await getUser(); await renderHomePage(user); }
+const HUB_STATUS = {
+  pending: 'Pending review',
+  under_review: 'Under review',
+  approved: 'Approved',
+  confirmed: 'Confirmed',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+  rejected: 'Not approved'
+};
+
+function hubBooking(b){
+  return `<li class="hub-booking">
+    <div class="hub-booking-main">
+      <a class="hub-booking-ref" href="/track-booking?ref=${encodeURIComponent(b.booking_reference)}" aria-label="View booking ${esc(b.booking_reference)}">${esc(b.booking_reference)}</a>
+      <span class="hub-booking-name">${esc(b.event_name || 'Catering booking')}</span>
+      <span class="hub-booking-meta">${esc(formatEventDate(b.event_date))} · ${esc(b.guest_count)} guests</span>
+    </div>
+    <div class="hub-booking-side">
+      <span class="status status-${esc(b.status)}">${esc(HUB_STATUS[b.status] || b.status)}</span>
+      <span class="hub-booking-total">${money(b.estimated_total)}</span>
+    </div>
+  </li>`;
+}
+
+function hubMarkup(user){
+  const name = String(user.full_name || '').trim().split(/\s+/)[0];
+  return `<section class="hub" aria-labelledby="hub-title">
+    <header class="hub-head">
+      <h1 id="hub-title">${name ? `Welcome back, ${esc(name)}` : 'Welcome back'}</h1>
+      <p>Your upcoming events and requests at a glance.</p>
+      <div class="hub-actions">
+        <a class="btn" href="/booking">Book an Event</a>
+        <a class="btn outline" href="/track-booking">Track Booking</a>
+      </div>
+    </header>
+    <div class="hub-grid">
+      <section class="panel hub-activity" aria-labelledby="hub-activity-title">
+        <div class="sectionhead">
+          <h2 id="hub-activity-title">Your bookings</h2>
+          <a href="/my-bookings">View all</a>
+        </div>
+        <p class="hub-summary" id="hubSummary" role="status">Loading your bookings…</p>
+        <div id="hubBookings">${skeleton('rows')}</div>
+      </section>
+      <section class="panel hub-planner" aria-labelledby="hub-planner-title">
+        <h2 id="hub-planner-title">Start a new plan</h2>
+        <p class="muted">Pick a date and headcount — we'll carry them into your request.</p>
+        <form class="hub-form" id="hubPlanForm">
+          <label>Event date
+            <button class="uc-dp-trigger" type="button" id="hubDateTrigger"><span class="uc-dp-value is-empty">Choose a date</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg></button>
+            <input type="hidden" name="date" id="hubDate">
+          </label>
+          <label>Guests <input name="guests" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 80"></label>
+          <button class="btn block" type="submit">Find a menu</button>
+        </form>
+        <p class="tiny muted">Free to request — nothing is confirmed until we approve it.</p>
+      </section>
+    </div>
+  </section>`;
+}
+
+function wireHubPlanner(){
+  const dateTrigger = document.querySelector('#hubDateTrigger');
+  const dateInput = document.querySelector('#hubDate');
+  if(dateTrigger && dateInput){
+    mountDatePicker(dateTrigger, {
+      min: new Date().toISOString().slice(0,10),
+      onChange: iso => {
+        dateInput.value = iso || '';
+        const value = dateTrigger.querySelector('.uc-dp-value');
+        if(value){
+          value.textContent = iso ? formatHuman(iso) : 'Choose a date';
+          value.classList.toggle('is-empty', !iso);
+        }
+      }
+    });
+  }
+
+  document.querySelector('#hubPlanForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const params = new URLSearchParams();
+    const date = String(form.get('date') || '');
+    const guests = Number(form.get('guests'));
+    if(date) params.set('date', date);
+    if(Number.isInteger(guests) && guests > 0) params.set('guests', String(guests));
+    const query = params.toString();
+    navigate(`/booking${query ? `?${query}` : ''}`);
+  });
+}
+
+async function loadHub(user){
+  const summary = document.querySelector('#hubSummary');
+  const list = document.querySelector('#hubBookings');
+
+  if(!isConfigured || !supabase){
+    if(summary) summary.textContent = 'Connect your Supabase project to see your bookings.';
+    if(list) list.innerHTML = '';
+    return;
+  }
+
+  const today = new Date().toISOString().slice(0,10);
+  const { data: bookings, error } = await supabase.from('bookings')
+    .select('id, booking_reference, event_name, event_date, guest_count, estimated_total, status')
+    .eq('customer_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if(error){
+    if(summary) summary.textContent = 'Your bookings could not be loaded right now.';
+    if(list) list.innerHTML = '<p class="muted">Please refresh to try again.</p>';
+  } else if(!bookings?.length){
+    if(summary) summary.textContent = 'No bookings yet — start a new plan when you are ready.';
+    if(list) list.innerHTML = '<p class="muted">When you send a request, its status and event details appear here.</p>';
+  } else {
+    const pending = bookings.filter(b => ['pending','under_review'].includes(b.status)).length;
+    const confirmed = bookings.filter(b => ['approved','confirmed'].includes(b.status)).length;
+    const upcoming = bookings
+      .filter(b => b.event_date >= today && !['cancelled','rejected'].includes(b.status))
+      .sort((a,b) => String(a.event_date).localeCompare(String(b.event_date)));
+    const next = upcoming[0];
+    if(summary) summary.textContent = [
+      next ? `Next event ${formatEventDate(next.event_date)}` : null,
+      pending ? `${pending} awaiting review` : null,
+      confirmed ? `${confirmed} confirmed` : null
+    ].filter(Boolean).join(' · ') || 'No upcoming events';
+    const shown = (upcoming.length ? upcoming : bookings).slice(0,2);
+    if(list) list.innerHTML = `<ul class="hub-booking-list">${shown.map(hubBooking).join('')}</ul>`;
+  }
+}
+
+async function home(){
+  const user = await getUser();
+  // Guests (and admins, who have their own panel) keep the public marketing page.
+  if(!user || user.role === 'admin'){ await renderHomePage(user); return; }
+  await shell(hubMarkup(user));
+  wireHubPlanner();
+  await loadHub(user);
+}
 async function packagesPage(){await shell(`<section class="pagehead"><h1>Our catering packages</h1><p>Compare inclusions, then customize the menu around your event.</p></section><div id="packages" class="cards">${skeleton('cards')}</div>`);if(!needDb())return;const {data,error}=await supabase.from('packages').select('*').eq('is_active',true).order('sort_order');document.querySelector('#packages').innerHTML=error?'<p>Unable to load packages.</p>':data?.length?data.map(navCard).join(''):'<p>No active packages are available yet.</p>';}
 const loginSlides = [
   ['Adobo Feast', 'Filipino chicken adobo with rice and vegetables', 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=1920&q=88'],
@@ -217,7 +356,10 @@ const loginSlides = [
 ];
 
 async function loginPage(){
-  app.innerHTML = `<main class="login-page"><div class="login-backdrop" aria-hidden="true">${loginSlides.map(([name, alt, image], index) => `<figure class="login-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}"><img src="${image}" alt="${alt}"><figcaption>${name}</figcaption></figure>`).join('')}</div><div class="login-overlay" aria-hidden="true"></div><section class="login-card" aria-labelledby="login-title"><a class="login-back" href="/index" aria-label="Back to home"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</a><a class="login-logo-link" href="/index" aria-label="Go to JMFoodies home"><div class="login-logo">${logoMark(84)}</div></a><h1 id="login-title">Welcome back</h1><p class="login-subtitle">Sign in to continue planning your next gathering.</p><form id="authform" novalidate><label>Email address<span class="login-input"><span class="login-input-icon">${icon('mail')}</span><input name="email" type="email" required autocomplete="email" placeholder="Enter your email"></span></label><label>Password<span class="login-input"><span class="login-input-icon">${icon('lock')}</span><input name="password" type="password" minlength="8" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="password-toggle" aria-label="Show password">Show</button></span></label><button class="login-submit" type="submit">Sign in</button></form><p class="login-register">New to JMFoodies? <a href="/register">Create an account</a></p><a class="login-forgot" href="#" id="forgot">Forgot password?</a><div id="notice" class="notice" role="status" aria-live="polite"></div></section><div class="login-dots" aria-label="Food photography slideshow">${loginSlides.map(([, name], index) => `<button type="button" class="login-dot${index === 0 ? ' is-active' : ''}" aria-label="${name}" data-dot="${index}" aria-pressed="${index === 0 ? 'true' : 'false'}"></button>`).join('')}</div></main>`;
+  // Already signed in? Skip the form and go where the account belongs.
+  const signedIn = await getUser();
+  if(signedIn){ location.href = signedIn.role === 'admin' ? '/admin/dashboard' : '/my-bookings'; return; }
+  app.innerHTML = `<main class="login-page"><div class="login-backdrop" aria-hidden="true">${loginSlides.map(([name, alt, image], index) => `<figure class="login-slide${index === 0 ? ' is-active' : ''}" data-slide="${index}"><img src="${image}" alt="${alt}"><figcaption>${name}</figcaption></figure>`).join('')}</div><div class="login-overlay" aria-hidden="true"></div><section class="login-card" aria-labelledby="login-title"><a class="login-back" href="/index" aria-label="Back to home"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</a><a class="login-logo-link" href="/index" aria-label="Go to JMFoodies home"><div class="login-logo">${logoMark(84)}</div></a><h1 id="login-title">Welcome back</h1><p class="login-subtitle">Sign in to continue planning your next gathering.</p><form id="authform" novalidate><label>Email address<span class="login-input"><span class="login-input-icon">${icon('mail')}</span><input name="email" type="email" required autocomplete="email" placeholder="Enter your email"></span></label><label>Password<span class="login-input"><span class="login-input-icon">${icon('lock')}</span><input name="password" type="password" minlength="8" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="password-toggle" aria-label="Show password">Show</button></span></label><button class="login-submit" type="submit">Sign in</button></form><p class="login-register">New to JMFoodies? <a href="/register">Create an account</a></p><button type="button" class="login-forgot" id="forgot">Forgot password?</button><div id="notice" class="notice" role="status" aria-live="polite"></div></section><div class="login-dots" aria-label="Food photography slideshow">${loginSlides.map(([, name], index) => `<button type="button" class="login-dot${index === 0 ? ' is-active' : ''}" aria-label="${name}" data-dot="${index}" aria-pressed="${index === 0 ? 'true' : 'false'}"></button>`).join('')}</div></main>`;
   const preload = image => { const img = new Image(); img.src = image; return img; };
   loginSlides.forEach(([, , image]) => preload(image));
   let current = 0;
@@ -249,7 +391,7 @@ async function loginPage(){
       return notify('Enter your email and password.', true);
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password }); if(error) return notify(error.message, true); clearUserCache(); const user = await getUser(); if(user?.role === 'admin') location.href = '/admin/dashboard'; else location.href = '/my-bookings'; });
-  document.querySelector('#forgot').addEventListener('click', async e => { e.preventDefault(); const email = prompt('Enter your account email'); if(!email) return; if(!isConfigured) return notify('Connect your Supabase project before requesting a reset.', true); const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login' }); notify(error?.message || 'Password reset email requested.', !!error); });
+  document.querySelector('#forgot').addEventListener('click', async e => { e.preventDefault(); const emailInput = document.querySelector('#authform [name="email"]'); const email = emailInput?.value.trim(); if(!email) { emailInput?.setAttribute('aria-invalid', 'true'); emailInput?.focus(); return notify('Enter your email above, then choose “Forgot password?”.', true); } if(!isConfigured) return notify('Connect your Supabase project before requesting a reset.', true); const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login' }); notify(error?.message || 'Password reset email requested.', !!error); });
   return () => timer && clearInterval(timer);
 }
 
@@ -290,17 +432,22 @@ async function registerPage(){
       options: { data: { full_name: f.get('name') } }
     });
     if(result.error) return notify(result.error.message, true);
+    if(result.data?.session){ location.href = '/my-bookings'; return; }
     notify('Account created. Check your email if confirmation is enabled.');
   });
 }
 let currentPackage=null, categories=[], foodItems=[], selections=new Set(), mode='suggested';
 async function bookingPage(){
-await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices" role="radiogroup" aria-label="Choose a package">${skeleton('cards')}</div><div class="step"><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active" aria-pressed="true">Suggested menu</button><button data-mode="custom" aria-pressed="false">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">${skeleton('summary')}</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<button type="button" class="uc-dp-trigger" id="bookingDateTrigger" aria-haspopup="dialog" aria-expanded="false"><span class="uc-dp-value is-empty">Choose a date</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg></button><input type="hidden" name="event_date" id="bookingDate" required></label><label>Event time<input name="event_time" type="time" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
+await shell(`<section class="pagehead"><h1>Build your catering booking</h1><p>Choose a package, make it yours, and send a request for our team to review.</p></section><div class="bookinggrid"><section class="panel"><div class="step"><div><h2>Choose a package</h2><p class="muted">Your package sets the base price and selection rules.</p></div></div><div id="pkgchoices" role="radiogroup" aria-label="Choose a package">${skeleton('cards')}</div><div class="step"><div><h2>Choose your menu</h2><p class="muted">Use the suggested menu or customize from the official menu.</p></div></div><div class="toggle"><button data-mode="suggested" class="active" aria-pressed="true">Suggested menu</button><button data-mode="custom" aria-pressed="false">Customize menu</button></div><div id="menuarea"><p class="muted">Select a package to view its menu.</p></div></section><aside class="panel summary"><h2>Price summary</h2><div id="summary">${skeleton('summary')}</div><hr><h3>Event details</h3><form id="bookingform"><label>Full name<input name="full_name" required></label><label>Email<input name="email" type="email" required></label><label>Contact number<input name="phone" required></label><label>Event name<input name="event_name" required placeholder="e.g. Ana's 18th birthday"></label><label>Event type<select name="event_type" required><option value="">Choose one</option>${['Birthday','Wedding','Anniversary','Corporate Event','Graduation','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Event date<button type="button" class="uc-dp-trigger" id="bookingDateTrigger" aria-haspopup="dialog" aria-expanded="false"><span class="uc-dp-value is-empty">Choose a date</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg></button><input type="hidden" name="event_date" id="bookingDate" required></label><label>Event time<button type="button" class="uc-dp-trigger" id="bookingTimeTrigger" aria-haspopup="dialog" aria-expanded="false" aria-label="Event time"><span class="uc-dp-value is-empty">--:-- --</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></button><input type="hidden" name="event_time" id="bookingTime" required></label><label>Venue / address<input name="venue" required></label><label>Number of guests<input name="guest_count" type="number" min="1" value="50" required></label><label>Special instructions<textarea name="special_requests" rows="3"></textarea></label><label>Special food request (optional)<textarea name="special_food_request" rows="2" placeholder="Requires administrator approval; not included in this estimate."></textarea></label><button class="btn block" type="submit">Submit booking request</button><p class="tiny muted">Submitting sends a request only. Your reservation is not confirmed until approved by JMFoodies.</p></form></aside></div>`);
  const bookingDateTrigger=document.querySelector('#bookingDateTrigger');
  const bookingDateInput=document.querySelector('#bookingDate');
  const bookingDateValue=bookingDateTrigger.querySelector('.uc-dp-value');
  const bookingToday=new Date().toISOString().slice(0,10);
  const bookingDatePicker=mountDatePicker(bookingDateTrigger,{min:bookingToday,view:bookingToday,onChange:iso=>{bookingDateInput.value=iso||'';bookingDateValue.textContent=iso?formatHuman(iso):'Choose a date';bookingDateValue.classList.toggle('is-empty',!iso);}});
+ const bookingTimeTrigger=document.querySelector('#bookingTimeTrigger');
+ const bookingTimeInput=document.querySelector('#bookingTime');
+ const bookingTimeValue=bookingTimeTrigger.querySelector('.uc-dp-value');
+ mountTimePicker(bookingTimeTrigger,{label:'Event time',onChange:v=>{bookingTimeInput.value=v||'';bookingTimeValue.textContent=v?formatTime(v):'--:-- --';bookingTimeValue.classList.toggle('is-empty',!v);}});
  if(!needDb())return;
  const [{data:pkgs,error},{data:cats},{data:foods}] = await Promise.all([supabase.from('packages').select('*').eq('is_active',true).order('sort_order'),supabase.from('food_categories').select('*').order('sort_order'),supabase.from('food_items').select('*, food_categories(name)').eq('is_available',true).order('name')]);
  if(error){notify('Could not load packages: '+error.message,true);return;} categories=cats||[];foodItems=foods||[];
@@ -321,8 +468,8 @@ async function loadPackage(id){const {data,error}=await supabase.from('packages'
 async function renderMenu(){const area=document.querySelector('#menuarea');if(!currentPackage){area.innerHTML='<p>Select a package first.</p>';return;}
  const {data:rules}=await supabase.from('package_categories').select('*').eq('package_id',currentPackage.id);currentPackage.package_categories=rules||[];
  const grouped=categories.map(cat=>{const rule=rules?.find(r=>r.category_id===cat.id);if(!rule)return '';const items=foodItems.filter(x=>x.category_id===cat.id && (!x.package_ids || x.package_ids.includes(currentPackage.id)));return `<section class="foodgroup"><div class="grouphead"><h3>${esc(cat.name)}</h3><small>Select ${rule.selection_limit} · ${rule.is_required?'Required':'Optional'}</small></div><div class="foodgrid">${items.map(item=>{const included=Number(item.extra_price||0)===0;return `<label class="fooditem"><input type="checkbox" data-food="${item.id}" data-cat="${cat.id}" ${selections.has(item.id)?'checked':''}><span><b>${esc(item.name)}</b><small>${included?'Included':'+'+money(item.extra_price)+' / person'}</small><small>${esc(item.description||'')}</small></span></label>`;}).join('')}</div></section>`;}).join('');
- area.innerHTML=(mode==='suggested'?'<p class="hint">Suggested menu selections are preselected. You can change them within the package limits.</p>':'<p class="hint">Choose from the official JMFoodies menu. Items outside package inclusions may add to your per-person price.</p>')+(grouped||'<p>No food categories are configured for this package yet.</p>')+'<p class="muted tiny">Items marked unavailable are hidden. Special food requests are reviewed separately and are not included in this estimate.</p>';
- area.querySelectorAll('[data-food]').forEach(input=>input.addEventListener('change',()=>{const id=input.dataset.food,cat=input.dataset.cat;if(input.checked){const rule=rules.find(r=>r.category_id===cat);const count=[...selections].filter(x=>foodItems.find(f=>f.id===x)?.category_id===cat).length;if(count>=rule.selection_limit){input.checked=false;notify(`Selection limit reached for ${categories.find(c=>c.id===cat)?.name}.`,true);return;}selections.add(id);}else{const rule=rules.find(r=>r.category_id===cat);const count=[...selections].filter(x=>foodItems.find(f=>f.id===x)?.category_id===cat).length;if(rule?.is_required && count<=rule.selection_limit){input.checked=true;notify(`This category requires ${rule.selection_limit} selection(s).`,true);return;}selections.delete(id);}renderSummary();}));
+ area.innerHTML=(grouped||'<p>No food categories are configured for this package yet.</p>')+'<p class="muted tiny">Items marked unavailable are hidden. Special food requests are reviewed separately and are not included in this estimate.</p>';
+ area.querySelectorAll('[data-food]').forEach(input=>input.addEventListener('change',()=>{const id=input.dataset.food,cat=input.dataset.cat;if(input.checked){const rule=rules.find(r=>r.category_id===cat);const limit=Number(rule?.selection_limit);const inCategory=[...selections].filter(x=>foodItems.find(f=>f.id===x)?.category_id===cat);if(inCategory.length>=limit){if(limit>=1){const oldest=inCategory[0];selections.delete(oldest);const oldInput=area.querySelector('[data-food="'+oldest+'"]');if(oldInput)oldInput.checked=false;}else{input.checked=false;return;}}selections.add(id);}else{selections.delete(id);}renderSummary();}));
 }
 function priceData(){const extras=[...selections].map(id=>foodItems.find(x=>x.id===id)).filter(Boolean);return {extras:extras.reduce((s,x)=>s+Number(x.extra_price||0),0),items:extras};}
 function renderSummary(){if(!currentPackage)return;const {extras,items}=priceData(),per=Number(currentPackage.price_per_person)+extras,guests=Number(document.querySelector('[name=guest_count]')?.value||0);document.querySelector('#summary').innerHTML=`<div class="sumline"><span>${esc(currentPackage.name)}</span><b>${money(currentPackage.price_per_person)}</b></div><div class="sumline"><span>Food upgrades / person</span><b>${money(extras)}</b></div><div class="sumline total"><span>Estimated / person</span><b>${money(per)}</b></div><div class="sumline"><span>Guests</span><b>${guests}</b></div><div class="sumline grand"><span>Estimated total</span><b>${money(per*guests)}</b></div><p class="tiny muted">${items.length} menu item(s) selected</p><ul class="selectedlist">${items.map(x=>`<li>${esc(x.name)} ${Number(x.extra_price)>0?`(+${money(x.extra_price)})`:''}</li>`).join('')}</ul>`;}
@@ -383,6 +530,10 @@ function mapRpcErrorToMessage(error) {
 async function submitBooking(e){
   e.preventDefault();
   const form = e.currentTarget;
+  /* Date/time live in hidden inputs behind their picker triggers, so native
+     reportValidity() cannot point at them. Fail here with a perceivable prompt. */
+  if (!form.querySelector('#bookingDate')?.value) { notify('Please choose an event date.', true); document.querySelector('#bookingDateTrigger')?.focus(); return; }
+  if (!form.querySelector('#bookingTime')?.value) { notify('Please choose an event time.', true); document.querySelector('#bookingTimeTrigger')?.focus(); return; }
   if (!form.checkValidity()) {
     form.reportValidity();
     return;
@@ -432,14 +583,16 @@ for (const rule of rules || []) {
  const payload={package_id:currentPackage.id,full_name:f.get('full_name'),email:f.get('email'),phone:f.get('phone'),event_name:f.get('event_name'),event_type:f.get('event_type'),event_date:f.get('event_date'),event_time:f.get('event_time'),venue:f.get('venue'),guest_count:guests,menu_mode:mode,selected_food_item_ids,special_requests:f.get('special_requests')||null,special_food_request:f.get('special_food_request')||null};
  const {data,error}=await supabase.rpc('create_booking',{payload});
  if(error){notify(mapRpcErrorToMessage(error),true);return;}
+ recordTimeHabit(f.get('event_time'));
  location.href='/track-booking?ref='+encodeURIComponent(data.booking_reference);
 }
 
 async function trackPage(){
+  const user = await getUser();
   await shell(`
     <section class="pagehead">
       <h1>Track your booking</h1>
-      <p>Sign in to view your requests, or enter your booking reference.</p>
+      <p>${user ? 'Enter your booking reference to view its status and details.' : 'Sign in to view your requests, or enter your booking reference.'}</p>
     </section>
 
     <section class="panel narrow">
@@ -910,36 +1063,19 @@ async function accountPage(){
       <p>Manage your profile and keep track of your celebrations.</p>
     </section>
 
-    <section class="stats" id="accountStats">${skeleton('stats')}</section>
-
     <section class="panel">
       <div class="sectionhead">
         <h2>Profile information</h2>
       </div>
       <div id="accountProfile">${skeleton('panel')}</div>
     </section>
-
-    <section class="panel">
-      <div class="sectionhead">
-        <h2>Recent bookings</h2>
-        <a href="/my-bookings">View all bookings</a>
-      </div>
-      <div id="recentBookings">${skeleton('rows')}</div>
-    </section>
   `);
 
-  const [{data: profile, error: profileError}, {data: bookings, error: bookingError}] = await Promise.all([
-    supabase.from('profiles')
-      .select('full_name, phone')
-      .eq('id', user.id)
-      .maybeSingle(),
-
-    supabase.from('bookings')
-      .select('booking_reference, event_name, event_date, guest_count, estimated_total, status, created_at')
-      .eq('customer_id', user.id)
-      .order('created_at', {ascending: false})
-      .limit(5)
-  ]);
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('full_name, phone')
+    .eq('id', user.id)
+    .maybeSingle();
 
   if(profileError){
     document.querySelector('#accountProfile').textContent = profileError.message;
@@ -966,7 +1102,7 @@ document.querySelector('#accountProfile').innerHTML = `
       >
     </label>
 
-    <label>
+    <label class="wide">
       Phone number
       <input
         type="tel"
@@ -976,7 +1112,16 @@ document.querySelector('#accountProfile').innerHTML = `
       >
     </label>
 
-    <div class="wide">
+    <label class="wide">
+      <span class="label-text">Default event / delivery address <span class="field-hint">(optional)</span></span>
+      <textarea
+        name="address"
+        rows="3"
+        placeholder="Street or venue, barangay / city&#10;Landmark or access notes"
+      >${esc(user.user_metadata?.address || '')}</textarea>
+    </label>
+
+    <div class="wide form-footer">
       <p><strong>Account type:</strong> CUSTOMER</p>
       <button type="submit" class="btn">Save changes</button>
     </div>
@@ -988,10 +1133,13 @@ document.querySelector('#accountProfile').innerHTML = `
 document.querySelector('#profileForm')?.addEventListener('submit', async e => {
   e.preventDefault();
 
-  const form = new FormData(e.currentTarget);
+  // Capture the form now: e.currentTarget is null once the handler awaits.
+  const formEl = e.currentTarget;
+  const form = new FormData(formEl);
 
   const full_name = form.get('full_name').trim();
   const phone = form.get('phone').trim();
+  const address = (form.get('address') || '').trim();
 
   if(!full_name){
     return notify('Please enter your full name.', true);
@@ -1006,61 +1154,22 @@ document.querySelector('#profileForm')?.addEventListener('submit', async e => {
     return notify(error.message, true);
   }
 
+  // Address lives in the signed-in user's metadata: no schema change needed
+  // and the anon key may update its own user.
+  const { error: addressError } = await supabase.auth.updateUser({ data: { address: address || null } });
+  if(addressError){
+    return notify(addressError.message, true);
+  }
+  clearUserCache();
+
   notify('Profile updated successfully.');
 
   document.querySelector('.pagehead h1').textContent =
     `Welcome back, ${full_name}!`;
 
-  e.currentTarget.querySelector('[name="full_name"]').value = full_name;
+  formEl.querySelector('[name="full_name"]').value = full_name;
+  formEl.querySelector('[name="address"]').value = address;
 });
-
-  if(bookingError){
-    document.querySelector('#accountStats').textContent = bookingError.message;
-    document.querySelector('#recentBookings').textContent = 'Could not load bookings.';
-    return;
-  }
-
-  const allBookings = bookings || [];
-  const total = allBookings.length;
-  const pending = allBookings.filter(b => b.status === 'pending').length;
-  const approved = allBookings.filter(b => ['approved', 'confirmed'].includes(b.status)).length;
-
-  document.querySelector('#accountStats').innerHTML = `
-    <div class="stat"><small>Recent bookings</small><strong>${total}</strong></div>
-    <div class="stat"><small>Pending</small><strong>${pending}</strong></div>
-    <div class="stat"><small>Approved / confirmed</small><strong>${approved}</strong></div>
-  `;
-
-  document.querySelector('#recentBookings').innerHTML = allBookings.length
-    ? `
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Reference</th>
-              <th>Event</th>
-              <th>Date</th>
-              <th>Guests</th>
-              <th>Total</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${allBookings.map(b => `
-              <tr>
-                <td>${esc(b.booking_reference)}</td>
-                <td>${esc(b.event_name)}</td>
-                <td>${esc(b.event_date)}</td>
-                <td>${esc(b.guest_count)}</td>
-                <td>${money(b.estimated_total)}</td>
-                <td>${esc(b.status)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `
-    : '<p class="muted">You have no bookings yet. Ready to plan your first event?</p><a class="btn" href="/packages">Explore packages</a>';
 }
 
 
@@ -1106,8 +1215,16 @@ async function myBookingsPage(){
     <section class="panel">
       <div class="sectionhead">
         <h2>Booking history</h2>
-        <a class="btn" href="/booking">Book an Event</a>
       </div>
+      <form class="booking-toolbar" id="bookingRefForm">
+        <label class="booking-filter">
+          <span>Booking reference</span>
+          <input id="bookingRefInput" name="ref" placeholder="JM-…" autocomplete="off" required>
+        </label>
+        <button class="btn" type="submit">Find booking</button>
+        <span class="tiny muted">Look up a reference, or filter the list by event date below.</span>
+      </form>
+      <div id="bookingRefResult" role="status" aria-live="polite"></div>
       <div id="myBookingList">${skeleton('rows')}</div>
     </section>
   `);
@@ -1120,6 +1237,37 @@ async function myBookingsPage(){
     .limit(100);
 
   const area = document.querySelector('#myBookingList');
+
+  document.querySelector('#bookingRefForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const result = document.querySelector('#bookingRefResult');
+    const ref = document.querySelector('#bookingRefInput').value.trim().toUpperCase();
+    if (!ref || !result) return;
+    result.innerHTML = '<p class="muted">Searching…</p>';
+    const { data: found, error: lookupError } = await supabase
+      .from('bookings')
+      .select('id, booking_reference, event_name, event_date, guest_count, estimated_total, status')
+      .eq('customer_id', user.id)
+      .eq('booking_reference', ref)
+      .maybeSingle();
+    if (lookupError) {
+      result.innerHTML = `<p class="error" role="alert">${esc(lookupError.message)}</p>`;
+      return;
+    }
+    if (!found) {
+      result.innerHTML = `<p class="muted">No booking found with reference ${esc(ref)}.</p>`;
+      return;
+    }
+    result.innerHTML = `
+      <div class="ref-result">
+        <div class="ref-result-head">
+          <strong>${esc(found.booking_reference)}</strong>
+          <span class="status status-${esc(found.status)}">${esc(HUB_STATUS[found.status] || found.status)}</span>
+        </div>
+        <p>${esc(found.event_name)} · ${esc(formatEventDate(found.event_date))} · ${esc(found.guest_count)} guests · ${money(found.estimated_total)}</p>
+        <a href="/track-booking?ref=${encodeURIComponent(found.booking_reference)}">View full details</a>
+      </div>`;
+  });
 
   if(error){
     area.textContent = 'Could not load bookings: ' + error.message;
@@ -1134,99 +1282,173 @@ async function myBookingsPage(){
     return;
   }
 
-  area.innerHTML = `
-    <div class="tablewrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Reference</th>
-            <th>Event</th>
-            <th>Event date</th>
-            <th>Guests</th>
-            <th>Estimated total</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          ${bookings.map(b => `
-            <tr>
-              <td>
-                <a href="/track-booking?ref=${encodeURIComponent(b.booking_reference)}">
-                  ${esc(b.booking_reference)}
-                </a>
-              </td>
-              <td>${esc(b.event_name)}</td>
-              <td>${esc(b.event_date)}</td>
-              <td>${esc(b.guest_count)}</td>
-              <td>${money(b.estimated_total)}</td>
-              <td><span class="status">${esc(b.status)}</span></td>
-              <td>${(b.status==='pending'||b.status==='under_review')?`<button class="btn outline" data-edit="${b.id}">Edit guests</button>`:''}</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
+  const all = bookings;
+  const PER_PAGE = 10;
+  let filterDate = '';
+  let page = 1;
 
-    <p class="tiny muted">Showing up to 100 of your most recent bookings.</p>
-  `;
+  const filtered = () => filterDate ? all.filter(b => b.event_date === filterDate) : all;
 
-  area.querySelectorAll('[data-edit]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const id = btn.dataset.edit;
-      const b = bookings.find(x => x.id === id);
-      if (!b) return;
-      const cell = btn.parentElement;
-      if (!cell) return;
-      cell.innerHTML = `<form class="inline-edit" data-edit-form="${id}" aria-label="Edit guest count for ${esc(b.booking_reference)}">
-        <label for="guests-${id}">Guests</label>
-        <input id="guests-${id}" name="guests" type="number" min="1" value="${esc(b.guest_count)}" required>
-        <button type="submit" class="btn">Save</button>
-        <button type="button" class="btn outline" data-cancel>Cancel</button>
-        <div id="edit-status-${id}" role="status" aria-live="polite" class="tiny"></div>
-      </form>`;
-      const form = cell.querySelector(`[data-edit-form="${id}"]`);
-      const statusEl = cell.querySelector(`#edit-status-${id}`);
-      form?.querySelector('[data-cancel]')?.addEventListener('click', () => myBookingsPage());
-      form?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const guests = Number(new FormData(form).get('guests'));
-        if (!Number.isInteger(guests) || guests <= 0) {
-          if (statusEl) statusEl.textContent = 'Guests must be a whole number greater than zero.';
-          return;
-        }
-        if (statusEl) statusEl.textContent = 'Saving...';
-        const { data: items } = await supabase
-          .from('booking_food_items')
-          .select('food_item_id')
-          .eq('booking_id', id);
-        const selected = (items || []).map(x => x.food_item_id);
-        const { data: full } = await supabase
-          .from('bookings')
-          .select('special_requests,special_food_request,menu_mode')
-          .eq('id', id)
-          .single();
-        const { error } = await supabase.rpc('update_booking', {
-          p_booking_id: id,
-          payload: {
-            guest_count: guests,
-            menu_mode: full?.menu_mode || 'custom',
-            selected_food_item_ids: selected,
-            special_requests: full?.special_requests || '',
-            special_food_request: full?.special_food_request || ''
+  const render = (focusSelector) => {
+    const rows = filtered();
+    const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+    page = Math.min(page, pages);
+    const start = (page - 1) * PER_PAGE;
+    const slice = rows.slice(start, start + PER_PAGE);
+    const pagerChevron = dir => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M${dir === 'prev' ? 15 : 9} 6l${dir === 'prev' ? '-6 6 6' : '6 6-6'} 6"/></svg>`;
+    const pagerPages = [];
+    for (let p = 1; p <= pages; p++) {
+      if (p === 1 || p === pages || Math.abs(p - page) <= 1) pagerPages.push(p);
+      else if (pagerPages[pagerPages.length - 1] !== 'gap') pagerPages.push('gap');
+    }
+
+    area.innerHTML = `
+      <div class="booking-toolbar">
+        <label class="booking-filter">
+          <span id="bookingDateLabel">Event date</span>
+          <button type="button" class="uc-dp-trigger" id="bookingDateTrigger" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="bookingDateLabel">
+            <span class="uc-dp-value ${filterDate ? '' : 'is-empty'}">${filterDate ? formatHuman(filterDate) : 'Choose a date'}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></svg>
+          </button>
+        </label>
+        <button type="button" class="btn outline" id="bookingFilterClear" ${filterDate ? '' : 'disabled'}>Clear</button>
+        <span class="tiny muted">${rows.length} booking${rows.length === 1 ? '' : 's'}</span>
+      </div>
+      ${rows.length ? `
+        <div class="tablewrap">
+          <table class="my-bookings-table" aria-label="Booking history">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Event</th>
+                <th>Event date</th>
+                <th>Guests</th>
+                <th>Estimated total</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${slice.map(b => `
+                <tr>
+                  <td>
+                    <a href="/track-booking?ref=${encodeURIComponent(b.booking_reference)}">
+                      ${esc(b.booking_reference)}
+                    </a>
+                  </td>
+                  <td>${esc(b.event_name)}</td>
+                  <td>${esc(b.event_date)}</td>
+                  <td>${esc(b.guest_count)}</td>
+                  <td>${money(b.estimated_total)}</td>
+                  <td><span class="status status-${esc(b.status)}">${esc(HUB_STATUS[b.status] || b.status)}</span></td>
+                  <td>${(b.status==='pending'||b.status==='under_review')?`<button class="btn outline" data-edit="${b.id}">Edit guests</button>`:''}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-bar is-centered">
+          <p class="tiny muted">Showing ${start + 1}–${Math.min(start + PER_PAGE, rows.length)} of ${rows.length}</p>
+          <nav class="pager" aria-label="Booking pages">
+            <button type="button" data-page-btn="prev" aria-label="Previous page" ${page === 1 ? 'disabled' : ''}>${pagerChevron('prev')}</button>
+            ${pagerPages.map(p => p === 'gap'
+              ? '<span class="pager-gap" aria-hidden="true">…</span>'
+              : `<button type="button" data-page-btn="${p}" ${p === page ? 'class="is-current" aria-current="page"' : ''}>${p}</button>`).join('')}
+            <button type="button" data-page-btn="next" aria-label="Next page" ${page === pages ? 'disabled' : ''}>${pagerChevron('next')}</button>
+          </nav>
+        </div>
+      ` : `<p class="muted">No bookings on ${esc(formatHuman(filterDate) || filterDate)}.</p>`}
+    `;
+
+    const dateTrigger = area.querySelector('#bookingDateTrigger');
+    if (dateTrigger) {
+      mountDatePicker(dateTrigger, {
+        min: '2000-01-01',
+        value: filterDate,
+        view: filterDate || undefined,
+        onChange: iso => { filterDate = iso || ''; page = 1; render('#bookingDateTrigger'); }
+      });
+    }
+    area.querySelector('#bookingFilterClear')?.addEventListener('click', () => {
+      filterDate = '';
+      page = 1;
+      render('#bookingDateTrigger');
+    });
+    area.querySelectorAll('[data-page-btn]').forEach(btn => btn.addEventListener('click', () => {
+      const target = btn.dataset.pageBtn;
+      if (target === 'prev') page -= 1;
+      else if (target === 'next') page += 1;
+      else page = Number(target);
+      render(`[data-page-btn="${target}"]`);
+    }));
+
+    area.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.edit;
+        const b = all.find(x => x.id === id);
+        if (!b) return;
+        const cell = btn.parentElement;
+        if (!cell) return;
+        cell.innerHTML = `<form class="inline-edit" data-edit-form="${id}" aria-label="Edit guest count for ${esc(b.booking_reference)}">
+          <label for="guests-${id}">Guests</label>
+          <input id="guests-${id}" name="guests" type="number" min="1" value="${esc(b.guest_count)}" aria-describedby="edit-status-${id}" required>
+          <button type="submit" class="btn">Save</button>
+          <button type="button" class="btn outline" data-cancel>Cancel</button>
+          <div id="edit-status-${id}" role="status" aria-live="polite" class="tiny"></div>
+        </form>`;
+        const form = cell.querySelector(`[data-edit-form="${id}"]`);
+        const statusEl = cell.querySelector(`#edit-status-${id}`);
+        form?.querySelector('[data-cancel]')?.addEventListener('click', () => render(`[data-edit="${id}"]`));
+        form?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const guests = Number(new FormData(form).get('guests'));
+          if (!Number.isInteger(guests) || guests <= 0) {
+            if (statusEl) statusEl.textContent = 'Guests must be a whole number greater than zero.';
+            return;
+          }
+          if (statusEl) statusEl.textContent = 'Saving...';
+          const { data: items } = await supabase
+            .from('booking_food_items')
+            .select('food_item_id')
+            .eq('booking_id', id);
+          const selected = (items || []).map(x => x.food_item_id);
+          const { data: full } = await supabase
+            .from('bookings')
+            .select('special_requests,special_food_request,menu_mode')
+            .eq('id', id)
+            .single();
+          const { error } = await supabase.rpc('update_booking', {
+            p_booking_id: id,
+            payload: {
+              guest_count: guests,
+              menu_mode: full?.menu_mode || 'custom',
+              selected_food_item_ids: selected,
+              special_requests: full?.special_requests || '',
+              special_food_request: full?.special_food_request || ''
+            }
+          });
+          if (error) {
+            if (statusEl) statusEl.textContent = error.message;
+            notify(error.message, true);
+          } else {
+            b.guest_count = guests;
+            render();
+            notify('Booking updated. It will be re-reviewed by our team.');
           }
         });
-        if (error) {
-          if (statusEl) statusEl.textContent = error.message;
-          notify(error.message, true);
-        } else {
-          await myBookingsPage();
-          notify('Booking updated. It will be re-reviewed by our team.');
-        }
+        form?.querySelector('input[name="guests"]')?.focus();
       });
-      form?.querySelector('input[name="guests"]')?.focus();
     });
-  });
+
+    // Re-render replaces the controls; keep keyboard focus on the same one.
+    if (focusSelector) {
+      for (const sel of focusSelector.split(',')) {
+        const target = area.querySelector(sel.trim());
+        if (target && !target.disabled) { target.focus(); break; }
+      }
+    }
+  };
+  render();
 }
 
 
@@ -1282,29 +1504,39 @@ async function notificationsPage(){
 
     if(!data?.length){
       area.innerHTML = '<p class="muted">You have no notifications yet.</p>';
+      const markAll = document.querySelector('#markAllRead');
+      if(markAll) markAll.disabled = true;
       return;
     }
 
-    area.innerHTML = data.map(n => `
-      <article class="panel" style="margin-bottom:12px; ${n.is_read ? 'opacity:.75;' : ''}">
-        <div class="sectionhead">
-          <h3>${esc(n.title)}</h3>
-          <span class="status">${n.is_read ? 'Read' : 'Unread'}</span>
-        </div>
-        <p>${esc(n.message)}</p>
-        <p class="tiny muted">
-          ${new Date(n.created_at).toLocaleString('en-PH', {
-            dateStyle: 'medium',
-            timeStyle: 'short'
-          })}
-        </p>
-        ${n.is_read ? '' : `
-          <button class="btn outline" type="button" data-mark-read="${n.id}">
-            Mark as read
-          </button>
-        `}
-      </article>
-    `).join('');
+    area.innerHTML = `
+      <ul class="notif-list">
+        ${data.map(n => `
+          <li class="notif-item${n.is_read ? ' is-read' : ''}">
+            <div class="notif-head">
+              <h3>${esc(n.title)}</h3>
+              <span class="status">${n.is_read ? 'Read' : 'Unread'}</span>
+            </div>
+            <p>${esc(n.message)}</p>
+            <div class="notif-foot">
+              <span class="tiny muted">
+                ${new Date(n.created_at).toLocaleString('en-PH', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short'
+                })}
+              </span>
+              ${n.is_read ? '' : `
+                <button class="btn outline" type="button" data-mark-read="${n.id}">
+                  Mark as read
+                </button>
+              `}
+            </div>
+          </li>
+        `).join('')}
+      </ul>
+    `;
+    const markAll = document.querySelector('#markAllRead');
+    if(markAll) markAll.disabled = !data.some(n => !n.is_read);
 
     area.querySelectorAll('[data-mark-read]').forEach(button => {
       button.addEventListener('click', async () => {

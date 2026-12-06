@@ -54,7 +54,14 @@ test.describe('booking path', () => {
     await panel.locator('.uc-dp-confirm').click();
     await expect(page.locator('#bookingDate')).toHaveValue(iso);
 
-    await page.fill('#bookingform [name="event_time"]', '10:00');
+    // event time is chosen through the same custom picker (hidden input).
+    await page.locator('#bookingTimeTrigger').click();
+    const timePanel = page.locator('.uc-tp-panel');
+    await expect(timePanel).toBeVisible();
+    await timePanel.locator('[data-step="h"][data-dir="1"]').click(); // draft opens at 9:00 AM
+    await timePanel.locator('[data-done]').click();
+    await expect(page.locator('#bookingTime')).toHaveValue('10:00');
+    await expect(page.locator('#bookingTimeTrigger .uc-dp-value')).toHaveText('10:00 AM');
     await page.fill('#bookingform [name="full_name"]', 'E2E Test Customer');
     await page.fill('#bookingform [name="email"]', email);
     await page.fill('#bookingform [name="phone"]', '+63 917 000 0000');
